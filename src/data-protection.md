@@ -37,8 +37,8 @@ Each service writes its log to Docker, which keeps it in a file per container.
 - nginx logs one line per request: the client's address, the time, the method and path, the status, the size of
   the answer and the client's user agent, such as `curl/8.7.1`. On the Mac the client's address is always the Docker
   network's gateway, `172.18.0.1`. nginx never logs the `Authorization` header, so tokens stay out of its log.
-- The model service logs one line per request, with nginx's address, the path and the status. It never logs the
-  image.
+- The model service logs one line per request, with nginx's address, the path and the status. When it refuses a
+  token, it also logs why, such as `Signature has expired`, but never the token. It never logs the image.
 - Keycloak logs each failed client sign-in, with the client ID and the address it came from. It saves no sign-in
   events in its database. Keycloak's [event storage](https://www.keycloak.org/docs/latest/server_admin/#auditing-and-events)
   is off unless a realm turns it on, and the `platform` realm doesn't.
