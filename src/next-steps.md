@@ -5,15 +5,11 @@ lists what comes next, from the parts already planned to the ones parked for lat
 
 ## Planned next
 
-Each of these has an issue:
-
-- Prometheus and Grafana, in the infra repo
-  ([infra#6](https://github.com/njanagaraj-ai-platform/infra/issues/6),
-  [infra#5](https://github.com/njanagaraj-ai-platform/infra/issues/5)). Prometheus will collect metrics from the model
-  service and nginx, and delete them after a set time. Grafana will show them on dashboards, and admins will sign
-  in to it through Keycloak.
-- The model service on Kubernetes, in a local kind cluster with plain manifests
-  ([model-service#3](https://github.com/njanagaraj-ai-platform/model-service/issues/3)). The same image runs there.
+Prometheus and Grafana come next, in the infra repo
+([infra#6](https://github.com/njanagaraj-ai-platform/infra/issues/6),
+[infra#5](https://github.com/njanagaraj-ai-platform/infra/issues/5)). Prometheus will collect metrics from the model
+service and nginx, and delete them after a set time. Grafana will show them on dashboards, and admins will sign in
+to it through Keycloak.
 
 ## Gaps in what exists
 
@@ -35,8 +31,7 @@ These wait until the planned parts are done. Each adds something a real platform
 | Terraform | Creates the server, its firewall and its DNS records as code |
 | DNS | Real names, and a public certificate in place of mkcert's |
 | Tailscale | Admin pages, such as Keycloak's console and MLflow, and SSH reachable only over a private network |
-| kubeadm | A Kubernetes cluster built by hand, in place of kind |
-| ArgoCD | Deploys the Kubernetes manifests from git |
+| Kubernetes | Only once the platform outgrows one server. kubeadm would build the cluster, and ArgoCD would deploy to it from git |
 | JupyterHub | Notebooks for data scientists, signed in through Keycloak |
 | Airflow | Runs training on a schedule |
 | Loki | Collects every service's logs in one place, with a time limit, and shows them in Grafana |
