@@ -25,7 +25,7 @@ The platform uses only public data. The model learns from
 ## Status
 
 The first version works end to end. You can start the platform, train a model, and get predictions from the API with
-a Keycloak token. Prometheus, Grafana and a Kubernetes deployment come next.
+a Keycloak token. Prometheus and Grafana come next.
 
 - [Architecture](architecture.md) shows how the parts fit together.
 - The [user guide](user-guide.md) walks through the whole platform once.

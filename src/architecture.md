@@ -1,8 +1,8 @@
 # Architecture
 
 This page shows the platform at three levels: who uses it, what runs inside it, and where it runs. Then it follows
-one prediction from start to finish. Dashed boxes are the parts that come next: Prometheus,
-Grafana and the kind cluster.
+one prediction from start to finish. Dashed boxes are planned parts: Prometheus and
+Grafana come next, and a cloud server later.
 
 ## Who uses it
 
@@ -78,7 +78,6 @@ flowchart LR
     browser["Browser and curl<br/>trust the mkcert certificate"]
     subgraph vm["Lima VM, Ubuntu 24.04"]
       compose["Docker Compose<br/>all services"]
-      kind["kind cluster<br/>model service on Kubernetes"]
     end
   end
   server["Cloud server<br/>later"]
@@ -86,7 +85,7 @@ flowchart LR
   ansible -.->|"same playbook, later"| server
   browser -->|"HTTPS, 127.0.0.1:8443"| compose
   classDef planned stroke-dasharray: 5 5
-  class kind,server planned
+  class server planned
 ```
 
 Today everything runs in one Lima VM on a Mac. An Ansible playbook in the `infra` repo sets up the VM and the shared
@@ -94,9 +93,6 @@ services. You start training and the model service from their own repos, inside 
 set up a cloud server, so local and cloud run the same way.
 
 mkcert makes a certificate that the Mac trusts, so local HTTPS works without warnings.
-
-The model service will also run in a kind cluster inside the VM. That shows the same service deployed to Kubernetes
-with plain manifests.
 
 ## A prediction, step by step
 
