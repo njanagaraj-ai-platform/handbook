@@ -5,11 +5,8 @@ lists what comes next, from the parts already planned to the ones parked for lat
 
 ## Planned next
 
-Prometheus and Grafana come next, in the infra repo
-([infra#6](https://github.com/njanagaraj-ai-platform/infra/issues/6),
-[infra#5](https://github.com/njanagaraj-ai-platform/infra/issues/5)). Prometheus will collect metrics from the model
-service and nginx, and delete them after a set time. Grafana will show them on dashboards, and admins will sign in
-to it through Keycloak.
+Grafana comes next, in the infra repo ([infra#5](https://github.com/njanagaraj-ai-platform/infra/issues/5)). It will
+show the metrics Prometheus collects on dashboards, and admins will sign in to it through Keycloak.
 
 ## Gaps in what exists
 
