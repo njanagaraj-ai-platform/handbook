@@ -117,8 +117,20 @@ To try the API in a browser, open https://api.localhost:8443/docs, choose **Auth
 ## 5. Look at the metrics
 
 The model service counts its requests by route and status, and times them. Prometheus collects these numbers every
-15 seconds, with nginx's connection counts. Grafana will show them on dashboards. Until then, ask Prometheus. It
-publishes no port, so this runs the query inside its container:
+15 seconds, with nginx's connection counts, and Grafana shows them.
+
+Open https://grafana.localhost:8443 and choose **Sign in with Keycloak**. Sign in as `alice`, the realm's test user.
+This copies her password to your clipboard. Run it in the infra folder:
+
+```bash
+ansible-vault view inventory/group_vars/local/vault.yml | awk -F'"' '/^vault_keycloak_test_user_password:/ {printf "%s", $2}' | pbcopy
+```
+
+`alice` is in Keycloak's `admins` group, so Grafana makes her an admin. Everyone else can only view. Open
+**Dashboards**, then **Model API**. It shows requests by path, errors by status, how long predictions take, and
+nginx's open connections. The 401 from step 4 shows under errors.
+
+To ask Prometheus directly, run the query inside its container. Prometheus publishes no port:
 
 ```bash
 limactl shell platform sudo docker exec prometheus-prometheus-1 \
