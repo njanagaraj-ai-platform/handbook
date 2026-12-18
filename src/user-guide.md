@@ -35,8 +35,8 @@ ansible-playbook site.yml
 
 Open https://localhost:8443. You should see a test page and no certificate warning.
 
-The playbook starts nginx, Postgres, Keycloak and MLflow. Run it again whenever you change something in `infra`. It
-only changes what differs.
+The playbook starts nginx, Postgres, Keycloak, MLflow, Prometheus and Grafana. Run it again whenever you change
+something in `infra`. It only changes what differs.
 
 ## 2. Train a model
 
