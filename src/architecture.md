@@ -1,8 +1,8 @@
 # Architecture
 
 This page shows the platform at three levels: who uses it, what runs inside it, and where it runs. Then it follows
-one prediction from start to finish. Dashed boxes are planned parts: Prometheus and
-Grafana come next, and a cloud server later.
+one prediction from start to finish. Dashed boxes are planned parts: Grafana comes
+next, and a cloud server later.
 
 ## Who uses it
 
@@ -49,11 +49,11 @@ flowchart TB
   training -->|logs and registers| mlflow
   api -->|loads the model| mlflow
   api -->|signing keys| keycloak
-  prometheus -.->|scrapes| api
-  prometheus -.->|scrapes| nginx
+  prometheus -->|scrapes| api
+  prometheus -->|scrapes| nginx
   grafana -.->|reads| prometheus
   classDef planned stroke-dasharray: 5 5
-  class prometheus,grafana planned
+  class grafana planned
 ```
 
 - nginx is the only way in. It serves HTTPS on port 8443 and picks the service by the request's host name. It sends
@@ -63,11 +63,12 @@ flowchart TB
 - The training job trains a PyTorch model on CPU, logs the run to MLflow and registers the model as a new version.
 - The model service loads the newest registered model when it starts. It answers a prediction only if the request
   carries a valid Keycloak token.
+- Prometheus collects metrics from the model service and nginx every 15 seconds, and keeps them for 15 days.
 - Every service runs as its own Docker Compose project. They reach each other by name over one Docker network,
   `platform`, and only nginx publishes a port.
 
-Prometheus will collect metrics from the model service and nginx, and Grafana will show them on dashboards. The model
-service already serves its metrics at `/metrics`, inside Docker only.
+Prometheus reads the model service's `/metrics`, which nginx hides from the site. nginx has no metrics endpoint, so an
+exporter turns nginx's status page into metrics. Grafana will show the metrics on dashboards.
 
 ## Where it runs
 

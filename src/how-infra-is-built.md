@@ -91,8 +91,11 @@ nginx is the only way in. It serves HTTPS on 127.0.0.1:8443 and passes each requ
   [Configuring HTTPS servers](https://nginx.org/en/docs/http/configuring_https_servers.html).
 - `api.conf` passes `api.localhost` to the model service at `model-service:8000`, which the
   [model-service repo](https://github.com/njanagaraj-ai-platform/model-service) starts. It answers 404 for `/metrics`,
-  because only Prometheus will read the metrics, inside Docker. nginx matches the decoded path, so `/%6Detrics` gets the
+  because only Prometheus reads the metrics, inside Docker. nginx matches the decoded path, so `/%6Detrics` gets the
   404 too. See [`location`](https://nginx.org/en/docs/http/ngx_http_core_module.html#location).
+- `status.conf` serves nginx's [status page](https://nginx.org/en/docs/http/ngx_http_stub_status_module.html) on port
+  8080, for the Prometheus exporter. Compose doesn't publish port 8080, so only containers on the `platform` network
+  reach it.
 - The test page's server is the `default_server`. A request for a name no server has lands there, not on Keycloak.
   Keycloak's reverse proxy guide warns against making Keycloak the default when services share one certificate.
 - `proxy_pass` uses a variable, so nginx looks the service's container up on each request, through Docker's DNS server
@@ -225,6 +228,31 @@ behind nginx, and other containers reach it at `http://mlflow:5000` on the `plat
   allowed hosts.
 - A new MLflow version can change its database tables, and MLflow then won't start until you upgrade them. The
   [infra README](https://github.com/njanagaraj-ai-platform/infra#working-on-it) has the command.
+
+## Prometheus
+
+Prometheus collects metrics from nginx and the model service. It publishes no port, and Grafana will reach it at
+`http://prometheus:9090` on the `platform` network. The role is in `roles/prometheus/`. It follows Prometheus's guides
+on [installation](https://prometheus.io/docs/prometheus/latest/installation/),
+[configuration](https://prometheus.io/docs/prometheus/latest/configuration/configuration/) and
+[storage](https://prometheus.io/docs/prometheus/latest/storage/).
+
+- The image is `prom/prometheus`, pinned by digest. It runs as `nobody`, with a read-only filesystem, no Linux
+  capabilities and `no-new-privileges`. Its data goes in the `prometheus_data` Docker volume.
+- `files/config/prometheus.yml` names two targets, which Prometheus finds by name on the `platform` network:
+  `model-service:8000` and `nginx-exporter:9113`. It collects from both every 15 seconds.
+- nginx has no Prometheus endpoint of its own. NGINX's official
+  [Prometheus exporter](https://github.com/nginx/nginx-prometheus-exporter) reads nginx's status page and serves the
+  numbers as metrics. It runs in the same Compose project, as uid 1001, with a read-only filesystem. Its image holds
+  only the exporter, so it has no health check. Prometheus's target health shows whether it answers.
+- Prometheus deletes data after 15 days, or sooner once it takes 1 GB, so it can't fill the disk. The
+  `--storage.tsdb.retention.time` and `--storage.tsdb.retention.size` flags set this. See
+  [operational aspects](https://prometheus.io/docs/prometheus/latest/storage/#operational-aspects).
+- Every run checks the config with `promtool check config` in a throwaway container, as for nginx. A changed config
+  then reloads Prometheus with SIGHUP, so it keeps collecting.
+- Prometheus has no page you can open yet. Grafana will show its metrics. The
+  [infra README](https://github.com/njanagaraj-ai-platform/infra#layout) has a command that lists the targets and
+  their health.
 
 ## Secrets
 

@@ -25,10 +25,13 @@ Everything lives in the Lima VM on your Mac. `limactl delete platform` deletes a
 | Keycloak's realm, clients and admin user | Keycloak's Postgres database | Until you delete them in Keycloak |
 | Container logs | Docker's log files on the VM's disk | Until the container is recreated, at most 100 MB per container |
 | The API's request counts and times | The model service's memory | Until the service restarts |
+| Metrics: the API's request counts and times, and nginx's connection counts | Prometheus's `prometheus_data` Docker volume | 15 days, or less once they take 1 GB |
 | Images sent to `/predict` | Not kept | |
 | Access tokens | Not kept by the API | Each token expires after 5 minutes |
 
 MLflow records the user who started a run as `unknown`, because the training container has no user name.
+
+The metrics hold counts and times by path and status. They hold no client addresses, tokens or images.
 
 ## What the logs hold
 
@@ -61,5 +64,5 @@ The API checks tokens but never stores them.
 
 On a public server, the client addresses in nginx's log would be real people's IP addresses, which the GDPR counts as
 personal data. Before the platform goes online, every log needs an age limit as well as its size limit, and each thing
-the platform keeps needs a written reason. Prometheus will delete metrics after a set time, so its disk can't fill
+the platform keeps needs a written reason. Prometheus already deletes metrics after 15 days, so its disk can't fill
 up.

@@ -116,19 +116,19 @@ To try the API in a browser, open https://api.localhost:8443/docs, choose **Auth
 
 ## 5. Look at the metrics
 
-The model service counts its requests by route and status, and times them. Prometheus and Grafana will collect and
-show these numbers. Until then, read them straight from the service. nginx doesn't serve `/metrics`, so this asks
-from inside the nginx container:
+The model service counts its requests by route and status, and times them. Prometheus collects these numbers every
+15 seconds, with nginx's connection counts. Grafana will show them on dashboards. Until then, ask Prometheus. It
+publishes no port, so this runs the query inside its container:
 
 ```bash
-limactl shell platform sudo docker exec nginx-nginx-1 curl -s http://model-service:8000/metrics \
-  | grep '^http_requests_total'
+limactl shell platform sudo docker exec prometheus-prometheus-1 \
+  promtool query instant http://localhost:9090 'sum by (path, status) (http_requests_total)'
 ```
 
 ```text
-http_requests_total{method="GET",path="/health",status="200"} 12.0
-http_requests_total{method="POST",path="/predict",status="401"} 1.0
-http_requests_total{method="POST",path="/predict",status="200"} 1.0
+{path="/health", status="200"} => 12 @[1797589220.867]
+{path="/predict", status="401"} => 1 @[1797589220.867]
+{path="/predict", status="200"} => 1 @[1797589220.867]
 ```
 
 The counts include the service's own health checks, and start again from zero when the service restarts.
