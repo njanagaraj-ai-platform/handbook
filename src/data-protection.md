@@ -1,7 +1,7 @@
 # Data protection
 
 The platform handles no personal data. It learns from a public dataset, keeps no images that clients send, and has no
-user accounts besides its admin. This page lists what it keeps, where, and for how long.
+real users, only its admins and one test user. This page lists what it keeps, where, and for how long.
 
 ## The data
 
@@ -10,8 +10,8 @@ pictures of clothes, published by Zalando Research under the MIT licence. It hol
 
 The API takes one 28 by 28 image per request, answers with a class, and keeps nothing of the image.
 
-Keycloak has two accounts: the `admin` user, and the service account of the `model-api-client` client. There are no
-other users to sign up or sign in.
+Keycloak has three accounts: the `admin` user, the service account of the `model-api-client` client, and the test
+user `alice`, whose address is `alice@example.com`. There are no other users, and nobody can sign up.
 
 ## What the platform keeps
 
@@ -22,7 +22,8 @@ Everything lives in the Lima VM on your Mac. `limactl delete platform` deletes a
 | Fashion-MNIST download | The training repo's `training_data` Docker volume | Until you delete the volume |
 | Training runs: settings, loss and accuracy per epoch, run name | MLflow's Postgres database | Until you delete the run in MLflow |
 | Model files | MLflow's `mlflow_artifacts` Docker volume | Until you delete the model version in MLflow |
-| Keycloak's realm, clients and admin user | Keycloak's Postgres database | Until you delete them in Keycloak |
+| Keycloak's realm, clients, groups and users | Keycloak's Postgres database | Until you delete them in Keycloak |
+| Grafana's users: user name, name, email address and role, created at their first sign-in | Grafana's `grafana_data` Docker volume | Until you delete the user in Grafana |
 | Container logs | Docker's log files on the VM's disk | Until the container is recreated, at most 100 MB per container |
 | The API's request counts and times | The model service's memory | Until the service restarts |
 | Metrics: the API's request counts and times, and nginx's connection counts | Prometheus's `prometheus_data` Docker volume | 15 days, or less once they take 1 GB |
@@ -42,9 +43,12 @@ Each service writes its log to Docker, which keeps it in a file per container.
   network's gateway, `172.18.0.1`. nginx never logs the `Authorization` header, so tokens stay out of its log.
 - The model service logs one line per request, with nginx's address, the path and the status. When it refuses a
   token, it also logs why, such as `Signature has expired`, but never the token. It never logs the image.
-- Keycloak logs each failed client sign-in, with the client ID and the address it came from. It saves no sign-in
-  events in its database. Keycloak's [event storage](https://www.keycloak.org/docs/latest/server_admin/#auditing-and-events)
-  is off unless a realm turns it on, and the `platform` realm doesn't.
+- Keycloak logs each failed sign-in, with the client ID, the user name that was tried and the address it came from. It
+  saves no sign-in events in its database. Keycloak's
+  [event storage](https://www.keycloak.org/docs/latest/server_admin/#auditing-and-events) is off unless a realm turns it
+  on, and the `platform` realm doesn't.
+- Grafana logs each request it redirects or refuses, with the path, the status, the client's address and, once
+  someone has signed in, their name. Gravatar is off, so Grafana sends no hash of anyone's email address out.
 - MLflow and Postgres log their own start-up and errors, not who called them.
 
 The infra playbook sets Docker's [`local` log driver](https://docs.docker.com/engine/logging/drivers/local/), which

@@ -84,10 +84,10 @@ nginx is the only way in. It serves HTTPS on 127.0.0.1:8443 and passes each requ
   [`docker_compose_v2_run`](https://docs.ansible.com/projects/ansible/latest/collections/community/docker/docker_compose_v2_run_module.html).
 - The role deletes any config in `conf.d` that it no longer has. `copy` never deletes files, and nginx loads every
   file in `conf.d`.
-- `conf.d/http.conf` holds the settings every server shares: the certificate, the TLS session cache, Docker's DNS
-  server and the forwarded headers. Each service then has a short file with its name and paths: `auth.conf` for
-  Keycloak, `mlflow.conf` for MLflow and `api.conf` for the model service. The TLS session cache lets returning
-  clients skip the full handshake. See
+- `conf.d/http.conf` holds the settings every server shares: the certificate, the TLS session cache, Docker's DNS server
+  and the forwarded headers. Each service then has a short file with its name and paths: `auth.conf` for Keycloak,
+  `mlflow.conf` for MLflow, `api.conf` for the model service and `grafana.conf` for Grafana. The TLS session cache lets
+  returning clients skip the full handshake. See
   [Configuring HTTPS servers](https://nginx.org/en/docs/http/configuring_https_servers.html).
 - `api.conf` passes `api.localhost` to the model service at `model-service:8000`, which the
   [model-service repo](https://github.com/njanagaraj-ai-platform/model-service) starts. It answers 404 for `/metrics`,
@@ -173,16 +173,20 @@ Postgres. The role is in `roles/keycloak/`. It follows Keycloak's guides on
   `/run/secrets/keycloak.conf`. Keycloak reads options from this file as well as from the environment, so the
   passwords stay out of `docker inspect`. See [configuring Keycloak](https://www.keycloak.org/server/configuration).
   The file is `root:root 0440` on the host, so only root there can read it.
-- Keycloak starts with `--import-realm` and creates the `platform` realm from
-  `templates/platform-realm.json.j2`. Ansible fills in the client secret from the vault and writes the file to the
-  secrets folder, so the file in git holds no secret. Compose mounts it as a secret in `/opt/keycloak/data/import/`,
-  the folder `--import-realm` reads. See
+- Keycloak starts with `--import-realm` and creates the `platform` realm from `templates/platform-realm.json.j2`.
+  Ansible fills in the client secrets and `alice`'s password from the vault and writes the file to the secrets folder,
+  so the file in git holds no secret. Compose mounts it as a secret in `/opt/keycloak/data/import/`, the folder
+  `--import-realm` reads. See
   [importing a realm during startup](https://www.keycloak.org/server/importExport#_importing_a_realm_during_startup).
-- The realm has one client, `model-api-client`. Programs get a token for the model API with it, using the client
-  credentials grant, so the client has a service account and every browser sign-in flow is off. An audience mapper
-  adds `model-api` to each token's audience, so the model API can check that a token was made for it. See
+- Programs get a token for the model API with the `model-api-client` client, using the client credentials grant, so the
+  client has a service account and every browser sign-in flow is off. An audience mapper adds `model-api` to each
+  token's audience, so the model API can check that a token was made for it. See
   [service accounts](https://www.keycloak.org/docs/latest/server_admin/index.html#_service_accounts) and
   [audience support](https://www.keycloak.org/docs/latest/server_admin/index.html#audience-support).
+- People sign in to Grafana with the `grafana` client, using the authorization code flow with PKCE. A group mapper
+  puts the user's groups in a `groups` claim, which Grafana turns into roles. The realm has one group, `admins`, and
+  one test user, `alice`, in it. See
+  [group mappers](https://www.keycloak.org/docs/latest/server_admin/index.html#_protocol-mappers).
 - Keycloak skips the import when the realm already exists, so a change to the file doesn't reach a running realm.
   The [infra README](https://github.com/njanagaraj-ai-platform/infra#working-on-it) says how to apply one.
 - The health check asks for `/health/ready` on port 9000. The image has no curl, so the check uses bash's `/dev/tcp`,
@@ -231,7 +235,7 @@ behind nginx, and other containers reach it at `http://mlflow:5000` on the `plat
 
 ## Prometheus
 
-Prometheus collects metrics from nginx and the model service. It publishes no port, and Grafana will reach it at
+Prometheus collects metrics from nginx and the model service. It publishes no port, and Grafana reaches it at
 `http://prometheus:9090` on the `platform` network. The role is in `roles/prometheus/`. It follows Prometheus's guides
 on [installation](https://prometheus.io/docs/prometheus/latest/installation/),
 [configuration](https://prometheus.io/docs/prometheus/latest/configuration/configuration/) and
@@ -250,9 +254,35 @@ on [installation](https://prometheus.io/docs/prometheus/latest/installation/),
   [operational aspects](https://prometheus.io/docs/prometheus/latest/storage/#operational-aspects).
 - Every run checks the config with `promtool check config` in a throwaway container, as for nginx. A changed config
   then reloads Prometheus with SIGHUP, so it keeps collecting.
-- Prometheus has no page you can open yet. Grafana will show its metrics. The
+- Prometheus has no page of its own. Grafana shows its metrics, and the
   [infra README](https://github.com/njanagaraj-ai-platform/infra#layout) has a command that lists the targets and
   their health.
+
+## Grafana
+
+Grafana shows the metrics on dashboards. It runs at `https://grafana.localhost:8443`, behind nginx, and people sign
+in to it through Keycloak. The role is in `roles/grafana/`. It follows Grafana's guides on
+[Keycloak sign-in](https://grafana.com/docs/grafana/latest/setup-grafana/configure-access/configure-authentication/keycloak/),
+[Docker](https://grafana.com/docs/grafana/latest/setup-grafana/configure-docker/) and
+[provisioning](https://grafana.com/docs/grafana/latest/administration/provisioning/).
+
+- The image is `grafana/grafana`, pinned by digest. It runs as uid 472 in group root, with a read-only filesystem, a
+  `tmpfs` for `/tmp`, no Linux capabilities and `no-new-privileges`. Its users and settings go in the `grafana_data`
+  Docker volume.
+- Settings come from `GF_` variables in the Compose file. A variable whose name ends in `__FILE` names a Compose
+  secret, so the client secret and the admin password stay out of `docker inspect`.
+- People sign in only through Keycloak. Grafana's login form, sign-up and basic auth are off. Grafana's own `admin`
+  gets a random password from the vault, so it never keeps the default password `admin`.
+- The browser goes to Keycloak through nginx. Grafana exchanges the sign-in code and reads the user's details at
+  `keycloak:8080`, over the `platform` network.
+- Members of Keycloak's `admins` group get the Admin role, and everyone else gets Viewer. Grafana sets the role at
+  every sign-in, so a change in Keycloak applies the next time the person signs in.
+- Signing out of Grafana signs out of Keycloak too. The `grafana` client accepts only Grafana's own address as the
+  place to return to.
+- The Prometheus connection and the **Model API** dashboard load from `files/`. Grafana checks the dashboard folder
+  every 10 seconds. It can't save changes made in the browser back to the file, so it doesn't let you save them.
+- Usage reports, update checks, the news feed, plugin installs, Gravatar, Grafana Live and Grafana's own `/metrics`
+  are off. Gravatar would get a hash of each person's email address.
 
 ## Secrets
 
