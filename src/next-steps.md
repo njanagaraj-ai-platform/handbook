@@ -8,6 +8,11 @@ lists what comes next, from the parts already planned to the ones parked for lat
 Grafana comes next, in the infra repo ([infra#5](https://github.com/njanagaraj-ai-platform/infra/issues/5)). It will
 show the metrics Prometheus collects on dashboards, and admins will sign in to it through Keycloak.
 
+After that, [OpenTofu](https://opentofu.org/) will manage the GitHub org's settings as code
+([infra#40](https://github.com/njanagaraj-ai-platform/infra/issues/40)): two-factor sign-in for members, each repo's
+settings and rulesets, and secret scanning. OpenTofu is the open-source fork of Terraform, and it keeps its state
+encrypted.
+
 ## Gaps in what exists
 
 - Logs have no age limit. Docker keeps at most 100 MB of logs per container, but a server needs an age limit too, as
@@ -25,7 +30,7 @@ These wait until the planned parts are done. Each adds something a real platform
 | Part | What it would add |
 |---|---|
 | A cloud server | The same playbook on a small Hetzner server, with its own vault file. Only port 443 is public |
-| Terraform | Creates the server, its firewall and its DNS records as code |
+| OpenTofu for the server | Creates the server, its firewall and its DNS records as code ([infra#39](https://github.com/njanagaraj-ai-platform/infra/issues/39)) |
 | DNS | Real names, and a public certificate in place of mkcert's |
 | Tailscale | Admin pages, such as Keycloak's console and MLflow, and SSH reachable only over a private network |
 | Kubernetes | Only once the platform outgrows one server. kubeadm would build the cluster, and ArgoCD would deploy to it from git |
