@@ -38,7 +38,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            latexmk lmodern texlive-latex-extra texlive-fonts-recommended texlive-xetex
+            latexmk lmodern poppler-utils texlive-latex-extra texlive-fonts-recommended texlive-xetex
       - name: Draw the Mermaid diagrams as images
         # The PDF template can't draw Mermaid, so mermaid-cli swaps each diagram for a PNG in this CI copy.
         # It uses the runner's Chrome. Ubuntu 24.04 blocks Chrome's sandbox, so it runs without one.
@@ -51,12 +51,27 @@ jobs:
               -i "$page" -o "$page.tmp.md"
             mv "$page.tmp.md" "$page"
           done
+      - name: Keep the code blocks as written
+        # MyST 1.15.0 adds a space before each dash in a code block. It copies a raw LaTeX block unchanged.
+        run: |
+          perl -0777 -ne 'print $1 while /^```[a-z]+\n(.*?)^```$/gms' src/*.md > "$RUNNER_TEMP/code.txt"
+          perl -0777 -pi -e 's/^```[a-z]+\n(.*?)^```$/```{raw:latex}\n\\begin{verbatim}\n$1\\end{verbatim}\n```/gms' \
+            src/*.md
       - name: Build the PDF
         # MyST 1.15 exits 0 even when it reports errors or makes no PDF, so check for both.
         run: |
           npx --yes mystmd@1.15.0 build --pdf --strict 2>&1 | tee build.log
           if grep -E '⛔|⚠' build.log; then exit 1; fi
           test -s exports/ai_platform_lab_handbook.pdf
+      - name: Check that the PDF prints each command as written
+        # A line too long for the page is cut off, and -- can turn into one long dash.
+        run: |
+          pdftotext -layout exports/ai_platform_lab_handbook.pdf - | tr -s ' ' > "$RUNNER_TEMP/pdf.txt"
+          test -s "$RUNNER_TEMP/code.txt"
+          tr -s ' ' < "$RUNNER_TEMP/code.txt" | sed 's/^ //; /^$/d' | while IFS= read -r line; do
+            grep -qF -- "$line" "$RUNNER_TEMP/pdf.txt" || { echo "Not in the PDF: $line"; exit 1; }
+          done
+          if grep -E '–[a-z]' "$RUNNER_TEMP/pdf.txt"; then exit 1; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: handbook-pdf
