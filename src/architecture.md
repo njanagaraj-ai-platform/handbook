@@ -128,6 +128,7 @@ token gets 401, and the service never looks at its image.
 | nginx as the only way in | One place handles HTTPS, and no other service is reachable from outside the VM |
 | Keycloak tokens for programs | Each API client gets its own ID and secret, and the model service checks every token |
 | Secrets in Ansible Vault | Passwords sit in git, encrypted. The vault password stays in the Mac's Keychain, and the same playbook reads the secrets locally and on a server |
+| OpenTofu for the GitHub settings | Each repo's rules change through a PR, and a plan shows any setting someone changed by hand |
 
 [How the infra repo is built](how-infra-is-built.md) goes through each file, why it is built that way, and the
 official docs it follows.

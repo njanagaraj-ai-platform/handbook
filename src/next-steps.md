@@ -1,14 +1,7 @@
 # Next steps
 
 The platform does its core job today: it trains a model, tracks it, and serves it to signed-in programs. This page
-lists what comes next, from the parts already planned to the ones parked for later.
-
-## Planned next
-
-[OpenTofu](https://opentofu.org/) comes next. It will manage the GitHub org's settings as code
-([infra#40](https://github.com/njanagaraj-ai-platform/infra/issues/40)): two-factor sign-in for members, each repo's
-settings and rulesets, and secret scanning. OpenTofu is the open-source fork of Terraform, and it keeps its state
-encrypted.
+lists the gaps in what exists, then the parts parked for later.
 
 ## Gaps in what exists
 
@@ -22,7 +15,7 @@ encrypted.
 
 ## Parked
 
-These wait until the planned parts are done. Each adds something a real platform team would need:
+Each of these adds something a real platform team would need:
 
 | Part | What it would add |
 |---|---|

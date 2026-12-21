@@ -296,12 +296,14 @@ flowchart LR
   postgres["Postgres container<br/>/run/secrets/postgres_password"]
   keycloak["Keycloak container<br/>/run/secrets/keycloak.conf<br/>platform-realm.json"]
   mlflow["MLflow container<br/>/run/secrets/pgpass"]
+  grafana["Grafana container<br/>/run/secrets/client_secret<br/>/run/secrets/admin_password"]
   keychain --> script --> ansible
   vault --> ansible
   ansible -->|"writes them, with no_log"| file
   file -->|"Compose secret"| postgres
   file -->|"Compose secret"| keycloak
   file -->|"Compose secret"| mlflow
+  file -->|"Compose secret"| grafana
 ```
 
 - Secrets live in `inventory/group_vars/local/vault.yml`, encrypted with
@@ -323,10 +325,31 @@ flowchart LR
 - A fresh clone can't decrypt the vault file. Make your own: delete it, run `ansible-vault create` on the same path,
   and set each `vault_` variable that `vars.yml` uses.
 
-A Vault file sits in git, encrypted, and the same playbook reads it everywhere. A git-ignored `.env` file would have
-to be copied to each machine by hand, and SOPS would be a second tool for the same job. A cloud server will get its own group folder with its own Vault file and
-its own passwords, as in the
+A Vault file sits in git, encrypted, and the same playbook reads it everywhere. A git-ignored `.env` file would have to
+be copied to each machine by hand, and SOPS would be a second tool for the same job. A cloud server will get its own
+group folder with its own Vault file and its own passwords, as in the
 [sample Ansible setup](https://docs.ansible.com/projects/ansible/latest/tips_tricks/sample_setup.html).
+
+## GitHub settings
+
+`tofu/github/` holds the settings of the org's public repos, as code for [OpenTofu](https://opentofu.org/docs/), the
+open-source fork of Terraform. A setting changes through a PR, and `tofu plan` shows any setting someone changed by
+hand. The [README](https://github.com/njanagaraj-ai-platform/infra#github-settings) has the commands.
+
+- `main.tf` lists the five public repos once, with the checks a PR must pass in each. From that list it sets how PRs
+  merge, Dependabot, secret scanning with push protection, and the ruleset that protects each `main`.
+- The repos existed before this code. [Import blocks](https://opentofu.org/docs/language/import/) bring in what is
+  there, so OpenTofu doesn't create anything twice. The import changed nothing on GitHub.
+- `prevent_destroy` makes OpenTofu refuse any plan that would delete a repo.
+- OpenTofu records what it manages in a state file. The file stays on the Mac and git ignores it. OpenTofu
+  [encrypts it](https://opentofu.org/docs/language/state/encryption/) with the vault password, and `enforced` stops it
+  from ever writing plain text. If the file is lost, the next `tofu apply` imports everything again.
+- The GitHub token is the one `gh` keeps in the Keychain. OpenTofu reads it from `GITHUB_TOKEN`, so no file holds it.
+- GitHub's API shows the org's two-factor rule but can't change it. A
+  [check block](https://opentofu.org/docs/language/checks/) warns on each plan if the rule is off.
+- `versions.tf` pins the GitHub provider, and `.terraform.lock.hcl` holds its checksums.
+- Two things are left out. `planning` is private, and rulesets on a private repo need a paid plan. The org-wide
+  settings need the org's billing email, which doesn't belong in a public repo.
 
 ## Checks
 
@@ -340,26 +363,33 @@ request. Each hook is pinned to a commit SHA, and KICS to an image digest.
 | [gitleaks](https://github.com/gitleaks/gitleaks) | Secrets in each commit. CI also scans the whole git history |
 | [ansible-lint](https://docs.ansible.com/projects/lint/) | Ansible syntax and good practice |
 | [zizmor](https://docs.zizmor.sh/) | Security problems in the workflows and the Dependabot config |
-| [KICS](https://docs.kics.io/latest/running-kics/) | Security problems in the Ansible and Compose files |
+| [KICS](https://docs.kics.io/latest/running-kics/) | Security problems in the Ansible, Compose and OpenTofu files |
 
-KICS has three rules switched off, each with a comment that says why:
+CI also runs `tofu fmt -check` and `tofu validate` on the OpenTofu files. That job has no token, so it can't read or
+change GitHub's settings.
+
+KICS skips these findings, each with a comment that says why:
 
 - One wants `no_log` for every task in `ansible.cfg`, which would hide all output. Tasks that handle secrets set
   `no_log` themselves instead.
 - [Shared Volumes Between Containers](https://docs.kics.io/latest/queries/dockercompose-queries/8c978947-0ff6-485c-b0c2-0bfca6026466/)
-  flags the Postgres and MLflow volumes, although only one service uses each. KICS's line and block ignore comments
-  have no effect on Compose files, so those two Compose files switch off that one rule. KICS still checks the rest of
-  each file.
+  flags the Postgres, MLflow, Prometheus and Grafana volumes, although only one service uses each. Those four Compose
+  files switch off that one rule, and KICS still checks the rest of each file.
 - [Healthcheck Instruction Missing](https://docs.kics.io/latest/queries/dockerfile-queries/b03a748a-542d-44f4-bb86-9199ab4fd2d5/)
   wants a `HEALTHCHECK` in each Dockerfile. Keycloak's and MLflow's Dockerfiles switch it off, because their health
   checks are in their Compose files.
+- Healthcheck Not Set wants a health check for the nginx exporter. Its image has nothing to run one with, and
+  Prometheus shows whether the exporter answers.
+- [GitHub Repository Set To Public](https://docs.kics.io/latest/queries/terraform-queries/15d8a7fd-465a-4d15-a868-add86552f17b/)
+  wants every repo private. These repos are public on purpose.
 
 The CI workflow's token is read-only, and every action is pinned to a commit SHA, as GitHub's
 [secure use guide](https://docs.github.com/en/actions/reference/security/secure-use) and
 [GITHUB_TOKEN guide](https://docs.github.com/en/actions/tutorials/authenticate-with-github_token) advise.
 
-Dependabot checks the actions, the Compose images and the Dockerfiles' base images every week. It waits 7 days before
-it proposes a new release, so a hijacked release is likely caught first. Security updates don't wait. See the
+Dependabot checks the actions, the Compose images, the Dockerfiles' base images and the OpenTofu provider every week.
+It waits 7 days before it proposes a new release, so a hijacked release is likely caught first. Security updates don't
+wait. See the
 [Dependabot options](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference).
 GitHub's [push protection](https://docs.github.com/en/code-security/concepts/secret-security/push-protection) also
 blocks a push that contains a known type of secret.
@@ -387,3 +417,6 @@ blocks a push that contains a known type of secret.
   this yet.
 - MLflow has no sign-in. Locally, nginx lets only your Mac reach it, but any container on the `platform` network can
   reach it directly. The cloud server will need Tailscale in front of it.
+- Nothing runs `tofu plan` on a schedule, so a GitHub setting changed by hand shows up only when an admin runs it. CI
+  would need a token that can administer the repos.
+- The `tofu` check isn't a required one yet, so a PR can merge when it fails.
