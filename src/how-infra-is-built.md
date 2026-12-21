@@ -389,7 +389,8 @@ The CI workflow's token is read-only, and every action is pinned to a commit SHA
 
 Dependabot checks the actions, the Compose images, the Dockerfiles' base images and the OpenTofu provider every week.
 It waits 7 days before it proposes a new release, so a hijacked release is likely caught first. Security updates don't
-wait. See the
+wait. Images from `ghcr.io` and `quay.io` don't either, because Dependabot has no verified release dates for them. That
+covers MLflow and Keycloak, so check the release date before you merge those. See the
 [Dependabot options](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference).
 GitHub's [push protection](https://docs.github.com/en/code-security/concepts/secret-security/push-protection) also
 blocks a push that contains a known type of secret.
