@@ -33,7 +33,7 @@ Ansible runs on the Mac and sets up the VM over SSH. The VM needs only SSH and P
 |---|---|
 | `ansible.cfg` | Points Ansible at the inventory and at the vault password script |
 | `inventory/hosts.yml` | Lists the one host, `lima-platform`, in the group `local`. It uses the SSH settings Lima writes to `~/.lima/platform/ssh.config` |
-| `site.yml` | The playbook. It runs the `docker`, `nginx`, `postgres`, `keycloak` and `mlflow` roles, in that order. nginx's Compose project creates the `platform` network, and Postgres creates Keycloak's and MLflow's databases |
+| `site.yml` | The playbook. It runs the `docker`, `nginx`, `postgres`, `keycloak`, `mlflow`, `prometheus` and `grafana` roles, in that order. nginx's Compose project creates the `platform` network, and Postgres creates Keycloak's and MLflow's databases |
 | `requirements.yml` | Pins the `community.docker` collection, which the roles use to run Docker Compose |
 | `roles/` | One role per service. Each role holds its tasks, its defaults and the files it deploys |
 
@@ -120,7 +120,7 @@ follows the [Postgres image docs](https://hub.docker.com/_/postgres).
 
 - The image is `postgres:18.7-alpine`, pinned by digest.
 - It runs as the image's `postgres` user, uid 70, from the start, instead of starting as root and switching. The image
-  docs cover this under "Arbitrary --user Notes".
+  docs cover this under "Arbitrary `--user` Notes".
 - It has a read-only filesystem, with a `tmpfs` for `/tmp` and for `/var/run/postgresql`, where it keeps its socket.
   It has no Linux capabilities and `no-new-privileges`.
 - It publishes no port. Other containers reach it at `postgres:5432` on the `platform` network. nginx's Compose project

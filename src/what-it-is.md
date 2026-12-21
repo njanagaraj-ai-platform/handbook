@@ -1,6 +1,9 @@
-% The PDF template numbers chapters 0.1, 0.2 by default. This makes them 1, 2. It must stay above the first heading.
+% Two fixes for the PDF, which must stay above the first heading. The template numbers chapters 0.1 and 0.2, and the
+% first line makes them 1 and 2. Its code font turns -- into one long dash and ' into a curly quote, so the second line
+% picks a font that keeps both.
 ```{raw:latex}
 \renewcommand{\thesection}{\arabic{section}}
+\DeclareRobustCommand{\ttfamily}{\fontencoding{TU}\fontfamily{lmtt}\selectfont}
 ```
 
 # What AI Platform Lab is

@@ -102,7 +102,8 @@ to Keycloak without showing it. Then send the token with the image:
 TOKEN=$(cd ../infra && ansible-vault view inventory/group_vars/local/vault.yml \
   | awk -F'"' '/^vault_keycloak_model_api_client_secret:/ {printf "%s", $2}' \
   | ../model-service/scripts/get-token.sh)
-curl --json @examples/ankle-boot.json --oauth2-bearer "$TOKEN" https://api.localhost:8443/predict
+curl --json @examples/ankle-boot.json --oauth2-bearer "$TOKEN" \
+  https://api.localhost:8443/predict
 ```
 
 ```json
@@ -123,7 +124,8 @@ Open https://grafana.localhost:8443 and choose **Sign in with Keycloak**. Sign i
 This copies her password to your clipboard. Run it in the infra folder:
 
 ```bash
-ansible-vault view inventory/group_vars/local/vault.yml | awk -F'"' '/^vault_keycloak_test_user_password:/ {printf "%s", $2}' | pbcopy
+ansible-vault view inventory/group_vars/local/vault.yml \
+  | awk -F'"' '/^vault_keycloak_test_user_password:/ {printf "%s", $2}' | pbcopy
 ```
 
 `alice` is in Keycloak's `admins` group, so Grafana makes her an admin. Everyone else can only view. Open
@@ -134,7 +136,8 @@ To ask Prometheus directly, run the query inside its container. Prometheus publi
 
 ```bash
 limactl shell platform sudo docker exec prometheus-prometheus-1 \
-  promtool query instant http://localhost:9090 'sum by (path, status) (http_requests_total)'
+  promtool query instant http://localhost:9090 \
+  'sum by (path, status) (http_requests_total)'
 ```
 
 ```text
