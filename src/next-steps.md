@@ -9,8 +9,8 @@ lists the gaps in what exists, then the parts parked for later.
   [Data protection](data-protection.md) explains.
 - A new model version needs a restart. The model service loads the newest version only when it starts. It could check
   MLflow for a newer version now and then, or an MLflow alias could name the version to serve.
-- MLflow has no sign-in. That is safe locally, because nginx listens only on the Mac. On a server, MLflow needs
-  Tailscale or a sign-in in front of it.
+- MLflow has no sign-in. That is safe locally, because nginx listens only on the Mac, and on the cloud test server,
+  which only Tailscale can reach. On a public server, MLflow needs Tailscale or a sign-in in front of it.
 - [How the infra repo is built](how-infra-is-built.md#known-gaps) lists the smaller gaps in the infra repo.
 
 ## Parked
@@ -19,11 +19,10 @@ Each of these adds something a real platform team would need:
 
 | Part | What it would add |
 |---|---|
-| A cloud server | The same playbook on a small Hetzner server, with its own vault file. Only port 443 is public |
-| OpenTofu for the server | Creates the server, its firewall and its DNS records as code ([infra#39](https://github.com/njanagaraj-ai-platform/infra/issues/39)) |
-| DNS | Real names, and a public certificate in place of mkcert's |
+| A public cloud server | A server that stays, with only port 443 public. The [test server](how-infra-is-built.md#cloud-test-server) has no open ports and is deleted after each test |
+| DNS | Real names, kept as OpenTofu code, and a public certificate in place of mkcert's |
 | Entra ID | People sign in to Keycloak with a company account, and an Entra group decides who is a Grafana admin ([infra#43](https://github.com/njanagaraj-ai-platform/infra/issues/43)) |
-| Tailscale | Admin pages, such as Keycloak's console and MLflow, and SSH reachable only over a private network |
+| Tailscale on the public server | Admin pages, such as Keycloak's console and MLflow, and SSH stay reachable only over a private network, as on the test server |
 | Kubernetes | Only once the platform outgrows one server. kubeadm would build the cluster, and ArgoCD would deploy to it from git |
 | JupyterHub | Notebooks for data scientists, signed in through Keycloak |
 | Airflow | Runs training on a schedule |

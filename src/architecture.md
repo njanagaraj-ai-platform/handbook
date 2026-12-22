@@ -1,8 +1,7 @@
 # Architecture
 
 This page shows the platform at three levels: who uses it, what runs inside it, and where it runs. Then it follows
-one prediction from start to finish. Dashed boxes are planned parts, such as the cloud
-server.
+one prediction from start to finish. The dashed box is the cloud test server, which exists only during a test.
 
 ## Who uses it
 
@@ -83,17 +82,17 @@ flowchart LR
       compose["Docker Compose<br/>all services"]
     end
   end
-  server["Cloud server<br/>later"]
+  server["Cloud test server at Hetzner<br/>same services, deleted after each test"]
   ansible -->|SSH| compose
-  ansible -.->|"same playbook, later"| server
+  ansible -.->|"same playbook, SSH over Tailscale"| server
   browser -->|"HTTPS, 127.0.0.1:8443"| compose
-  classDef planned stroke-dasharray: 5 5
-  class server planned
+  classDef temporary stroke-dasharray: 5 5
+  class server temporary
 ```
 
-Today everything runs in one Lima VM on a Mac. An Ansible playbook in the `infra` repo sets up the VM and the shared
-services. You start training and the model service from their own repos, inside the VM. Later, the same playbook will
-set up a cloud server, so local and cloud run the same way.
+Everything runs in one Lima VM on a Mac. An Ansible playbook in the `infra` repo sets up the VM and the shared
+services. You start training and the model service from their own repos, inside the VM. The same playbook also sets up a
+[cloud test server](how-infra-is-built.md#cloud-test-server), so local and cloud run the same way.
 
 mkcert makes a certificate that the Mac trusts, so local HTTPS works without warnings.
 
@@ -124,11 +123,12 @@ token gets 401, and the service never looks at its image.
 
 | Choice | Why |
 |---|---|
-| One Ansible playbook for every environment | The local VM and a later cloud server are set up the same way, so what works locally works on the server |
+| One Ansible playbook for every environment | The local VM and the cloud test server are set up the same way, so what works locally works on the server |
 | nginx as the only way in | One place handles HTTPS, and no other service is reachable from outside the VM |
 | Keycloak tokens for programs | Each API client gets its own ID and secret, and the model service checks every token |
-| Secrets in Ansible Vault | Passwords sit in git, encrypted. The vault password stays in the Mac's Keychain, and the same playbook reads the secrets locally and on a server |
+| Secrets in Ansible Vault | Passwords sit in git, encrypted. The vault password stays in the computer's keyring, and the same playbook reads the secrets locally and for a server |
 | OpenTofu for the GitHub settings | Each repo's rules change through a PR, and a plan shows any setting someone changed by hand |
+| A cloud server only for tests | It proves the platform runs outside the Mac, for a few cents, with no server to patch afterwards |
 
 [How the infra repo is built](how-infra-is-built.md) goes through each file, why it is built that way, and the
 official docs it follows.

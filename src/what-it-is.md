@@ -11,13 +11,13 @@
 AI Platform Lab is a small AI platform built as code. It trains an image model, tracks every training run, and serves
 the model through an API that only signed-in clients can call.
 
-Everything runs on one laptop for now. The same setup can move to a cloud server later.
+Everything runs on one laptop. The same setup has also run on a cloud server, for a short test.
 
 ## The parts
 
 | Part | Repo | What it does |
 |---|---|---|
-| Shared services | `infra` | nginx, Keycloak, Postgres, MLflow, Prometheus and Grafana, set up by Ansible in a Lima VM. It also holds the repos' GitHub settings, as OpenTofu code |
+| Shared services | `infra` | nginx, Keycloak, Postgres, MLflow, Prometheus and Grafana, set up by Ansible in a Lima VM. It also holds the repos' GitHub settings and a cloud test server, as OpenTofu code |
 | Training | `training` | Trains a small PyTorch model on Fashion-MNIST and logs each run to MLflow |
 | Model service | `model-service` | Serves the latest model with FastAPI and accepts only Keycloak tokens |
 | Handbook | `handbook` | This handbook |
@@ -29,7 +29,8 @@ The platform uses only public data. The model learns from
 
 The first version works end to end. You can start the platform, train a model, and get predictions from the API with
 a Keycloak token. Prometheus collects metrics from nginx and the model service, and Grafana shows them on dashboards,
-with sign-in through Keycloak. OpenTofu manages the settings of the public repos on GitHub.
+with sign-in through Keycloak. OpenTofu manages the settings of the public repos on GitHub. On 22 December 2026 the
+platform also ran on a [cloud test server](how-infra-is-built.md#cloud-test-server), which was then deleted.
 
 - [Architecture](architecture.md) shows how the parts fit together.
 - The [user guide](user-guide.md) walks through the whole platform once.
