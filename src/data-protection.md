@@ -59,7 +59,8 @@ container keeps old lines until it is recreated. [Next steps](next-steps.md) lis
 
 Passwords and the client secret live in the infra repo's vault file, encrypted with
 [Ansible Vault](https://docs.ansible.com/projects/ansible/latest/vault_guide/index.html). The vault password stays in
-the Mac's Keychain. In the VM, each secret is a file that only root and the user its service runs as can read.
+the Mac's Keychain, or the keyring on Linux. In the VM, each secret is a file that only root and the user its service
+runs as can read.
 
 `scripts/get-token.sh` takes the client secret on stdin, so it never shows in the process list or the shell history.
 The API checks tokens but never stores them.

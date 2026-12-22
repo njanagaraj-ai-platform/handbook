@@ -7,7 +7,7 @@ The last section lists the gaps we know about.
 ## The VM
 
 `lima/platform.yaml` describes the VM. Lima starts it on the Mac from Ubuntu 24.04, with 4 CPUs, 8 GiB of memory and a
-40 GiB disk. Lima runs a real Ubuntu server, so the playbook sets up the VM the same way it will set up a cloud server.
+40 GiB disk. Lima runs a real Ubuntu server, so the playbook sets up the VM the same way it sets up a cloud server.
 
 - `mounts: []` shares no Mac folders with the VM. mkcert's root key sits in your home folder on the Mac, and the VM
   can't see it. See [Filesystem mounts](https://lima-vm.io/docs/config/mount/).
@@ -33,6 +33,7 @@ Ansible runs on the Mac and sets up the VM over SSH. The VM needs only SSH and P
 |---|---|
 | `ansible.cfg` | Points Ansible at the inventory and at the vault password script |
 | `inventory/hosts.yml` | Lists the one host, `lima-platform`, in the group `local`. It uses the SSH settings Lima writes to `~/.lima/platform/ssh.config` |
+| `inventory/cloud.yml` | Lists only the [cloud test server](how-infra-is-built.md#cloud-test-server), in the group `cloud`. The playbook runs on every host in an inventory, so two files keep the VM and the server apart |
 | `site.yml` | The playbook. It runs the `docker`, `nginx`, `postgres`, `keycloak`, `mlflow`, `prometheus` and `grafana` roles, in that order. nginx's Compose project creates the `platform` network, and Postgres creates Keycloak's and MLflow's databases |
 | `requirements.yml` | Pins the `community.docker` collection, which the roles use to run Docker Compose |
 | `roles/` | One role per service. Each role holds its tasks, its defaults and the files it deploys |
@@ -306,15 +307,17 @@ flowchart LR
   file -->|"Compose secret"| grafana
 ```
 
-- Secrets live in `inventory/group_vars/local/vault.yml`, encrypted with
-  [Ansible Vault](https://docs.ansible.com/projects/ansible/latest/vault_guide/index.html). Only encrypted secrets go in
-  git.
-- Each secret's name starts with `vault_`. `vars.yml` next to it maps each one to the name the roles use, so you can
-  search for a variable without decrypting anything. This is the layout the
+- Secrets live in `inventory/group_vars/local/vault.yml` for the VM and `inventory/group_vars/cloud/vault.yml` for the
+  cloud test server, encrypted with
+  [Ansible Vault](https://docs.ansible.com/projects/ansible/latest/vault_guide/index.html). The two share no passwords.
+  Only encrypted secrets go in git.
+- Each secret's name starts with `vault_`. `inventory/group_vars/all/vars.yml` maps each one to the name the roles use,
+  so you can search for a variable without decrypting anything. This is close to the layout the
   [Ansible tips](https://docs.ansible.com/projects/ansible/latest/tips_tricks/ansible_tips_tricks.html#keep-vaulted-variables-safely-visible)
   suggest.
 - `ansible.cfg` sets `vault_password_file` to `vault-pass-client.sh`. Ansible runs the script on every command and
-  uses what it prints as the vault password. The script reads it from the Keychain item `ai-platform-lab-vault`. See
+  uses what it prints as the vault password. The script reads it from the Keychain item `ai-platform-lab-vault`,
+  or on Linux from the desktop's keyring with `secret-tool`. See
   [vault password client scripts](https://docs.ansible.com/projects/ansible/latest/vault_guide/vault_managing_passwords.html#storing-passwords-in-third-party-tools-with-vault-password-client-scripts).
 - Each password is made with `openssl rand -hex 32`. Keycloak's config file reads a backslash as an escape, and a
   libpq password file reads a backslash or a colon as special. Hex has neither, so no file needs escaping.
@@ -322,12 +325,12 @@ flowchart LR
   [Ansible FAQ](https://docs.ansible.com/projects/ansible/latest/reference_appendices/faq.html).
 - CI has no Keychain, so it gives Ansible a dummy password. ansible-lint's syntax check doesn't decrypt the vault, so
   CI never needs the real one.
-- A fresh clone can't decrypt the vault file. Make your own: delete it, run `ansible-vault create` on the same path,
-  and set each `vault_` variable that `vars.yml` uses.
+- A fresh clone can't decrypt the vault files. Make your own: delete the file, run `ansible-vault create` on the same
+  path, and set each `vault_` variable that `vars.yml` uses.
 
 A Vault file sits in git, encrypted, and the same playbook reads it everywhere. A git-ignored `.env` file would have to
-be copied to each machine by hand, and SOPS would be a second tool for the same job. A cloud server will get its own
-group folder with its own Vault file and its own passwords, as in the
+be copied to each machine by hand, and SOPS would be a second tool for the same job. Each group of hosts has its own
+folder with its own Vault file and its own passwords, as in the
 [sample Ansible setup](https://docs.ansible.com/projects/ansible/latest/tips_tricks/sample_setup.html).
 
 ## GitHub settings
@@ -351,6 +354,34 @@ hand. The [README](https://github.com/njanagaraj-ai-platform/infra#github-settin
 - Two things are left out. `planning` is private, and rulesets on a private repo need a paid plan. The org-wide
   settings need the org's billing email, which doesn't belong in a public repo.
 
+## Cloud test server
+
+`tofu/hetzner/` creates a small server at [Hetzner](https://www.hetzner.com/cloud) for a test, and deletes it
+afterwards. The [README](https://github.com/njanagaraj-ai-platform/infra#cloud-test-server) has the commands.
+
+- **No open ports.** The firewall has no rules, so Hetzner blocks every connection from the internet. On first boot the
+  server joins [Tailscale](https://tailscale.com/kb/1293/cloud-init), a private network, and Ansible reaches it only
+  there. An SSH tunnel over Tailscale opens the sites, at the same addresses as on the VM.
+- **Tested in CI.** `tofu test` runs against a fake Hetzner. It fails if the firewall gets a rule or the server loses
+  its firewall.
+- **Encrypted state.** It works the same way as in `tofu/github/`.
+
+The first test was on 22 December 2026, on a `cpx32` server with 4 x86 cores and 8 GB of memory:
+
+| Step | Result |
+|---|---|
+| Ports 22, 80, 443 and 8443 on the public address | All blocked |
+| Playbook | About 5 minutes, no errors. A second run reported `changed=0` |
+| Training | 51 seconds, 86.9% accuracy |
+| Prediction through the tunnel | The right answer with a token, and 401 without one |
+| `tofu destroy` | Nothing left in the project, about 15 minutes after the server was created |
+
+Two shortcuts are fine for a server that lives for minutes, but not for one that stays:
+
+- Ansible signs in as root. A server that stays needs an admin user with sudo, and SSH that listens only on Tailscale.
+- The Tailscale key is in the server's setup data, which the server's containers may be able to read. The key works once
+  and expires after a day, so a copy is no use.
+
 ## Checks
 
 [pre-commit](https://pre-commit.com/) runs these before each commit, and CI runs them again on every push and pull
@@ -365,8 +396,8 @@ request. Each hook is pinned to a commit SHA, and KICS to an image digest.
 | [zizmor](https://docs.zizmor.sh/) | Security problems in the workflows and the Dependabot config |
 | [KICS](https://docs.kics.io/latest/running-kics/) | Security problems in the Ansible, Compose and OpenTofu files |
 
-CI also runs `tofu fmt -check` and `tofu validate` on the OpenTofu files. That job has no token, so it can't read or
-change GitHub's settings.
+CI also runs `tofu fmt -check`, `tofu validate` and `tofu test` on the OpenTofu files. Those jobs have no tokens, so
+they can't change GitHub's settings or create a server.
 
 KICS skips these findings, each with a comment that says why:
 
@@ -387,7 +418,7 @@ The CI workflow's token is read-only, and every action is pinned to a commit SHA
 [secure use guide](https://docs.github.com/en/actions/reference/security/secure-use) and
 [GITHUB_TOKEN guide](https://docs.github.com/en/actions/tutorials/authenticate-with-github_token) advise.
 
-Dependabot checks the actions, the Compose images, the Dockerfiles' base images and the OpenTofu provider every week.
+Dependabot checks the actions, the Compose images, the Dockerfiles' base images and the OpenTofu providers every week.
 It waits 7 days before it proposes a new release, so a hijacked release is likely caught first. Security updates don't
 wait. Images from `ghcr.io` and `quay.io` don't either, because Dependabot has no verified release dates for them. That
 covers MLflow and Keycloak, so check the release date before you merge those. See the
@@ -408,7 +439,7 @@ blocks a push that contains a known type of secret.
   reaches Keycloak only when it imports the realm again.
 - nginx sends plain HTTP to Keycloak. Keycloak's reverse proxy guide prefers re-encrypt, where nginx opens a second
   TLS connection to Keycloak, which needs a second certificate. Here the hop never leaves the VM, and Keycloak
-  publishes no port. Revisit this for the cloud server.
+  publishes no port. Revisit this for a public server.
 - Any container on the `platform` network can reach Keycloak directly and set its own `X-Forwarded-*` headers. The
   reverse proxy guide suggests letting Keycloak accept connections only from the proxy.
 - The playbook can't change a realm that exists. A change to the realm file needs you to delete the realm by hand
@@ -417,7 +448,7 @@ blocks a push that contains a known type of secret.
   temporary one. The admin lives in the `master` realm, and the realm file covers only `platform`, so nothing does
   this yet.
 - MLflow has no sign-in. Locally, nginx lets only your Mac reach it, but any container on the `platform` network can
-  reach it directly. The cloud server will need Tailscale in front of it.
+  reach it directly. A public server will need Tailscale in front of it, as the cloud test server has.
 - Nothing runs `tofu plan` on a schedule, so a GitHub setting changed by hand shows up only when an admin runs it. CI
   would need a token that can administer the repos.
 - The `tofu` check isn't a required one yet, so a PR can merge when it fails.
