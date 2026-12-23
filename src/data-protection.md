@@ -1,7 +1,9 @@
 # Data protection
 
-The platform handles no personal data. It learns from a public dataset, keeps no images that clients send, and has no
-real users, only its admins and one test user. This page lists what it keeps, where, and for how long.
+The platform learns from a public dataset and keeps no images that clients send. It handles personal data only if you
+turn on [sign-in with Microsoft Entra
+ID](https://github.com/njanagaraj-ai-platform/infra#sign-in-with-microsoft-entra-id): it then stores the name and email
+address of each person who signs in. This page lists what it keeps, where, and for how long.
 
 ## The data
 
@@ -10,8 +12,12 @@ pictures of clothes, published by Zalando Research under the MIT licence. It hol
 
 The API takes one 28 by 28 image per request, answers with a class, and keeps nothing of the image.
 
-Keycloak has three accounts: the `admin` user, the service account of the `model-api-client` client, and the test
-user `alice`, whose address is `alice@example.com`. There are no other users, and nobody can sign up.
+Keycloak has three accounts: the `admin` user, the service account of the `model-api-client` client, and the test user
+`alice`, whose address is `alice@example.com`. Nobody can sign up.
+
+With Entra ID on, Keycloak also makes an account for each person from the tenant at their first sign-in. It holds their
+user name, name, email address and Entra user ID. Microsoft checks the password, so Keycloak never sees it, and Keycloak
+doesn't keep Microsoft's tokens. Microsoft keeps its own sign-in records in the tenant.
 
 ## What the platform keeps
 
@@ -23,6 +29,7 @@ Everything lives in the Lima VM on your computer. `limactl delete platform` dele
 | Training runs: settings, loss and accuracy per epoch, run name | MLflow's Postgres database | Until you delete the run in MLflow |
 | Model files | MLflow's `mlflow_artifacts` Docker volume | Until you delete the model version in MLflow |
 | Keycloak's realm, clients, groups and users | Keycloak's Postgres database | Until you delete them in Keycloak |
+| Keycloak's users: user name, name and email address, and the Entra user ID of people who sign in through Entra ID | Keycloak's Postgres database | Until you delete the user in Keycloak |
 | Grafana's users: user name, name, email address and role, created at their first sign-in | Grafana's `grafana_data` Docker volume | Until you delete the user in Grafana |
 | Container logs | Docker's log files on the VM's disk | Until the container is recreated, at most 100 MB per container |
 | The API's request counts and times | The model service's memory | Until the service restarts |
@@ -57,10 +64,10 @@ container keeps old lines until it is recreated. [Next steps](next-steps.md) lis
 
 ## Secrets
 
-Passwords and the client secret live in the infra repo's vault file, encrypted with
-[Ansible Vault](https://docs.ansible.com/projects/ansible/latest/vault_guide/index.html). The vault password stays in
-the Mac's Keychain, or the keyring on Linux. In the VM, each secret is a file that only root and the user its service
-runs as can read.
+Passwords and client secrets live in the infra repo's vault file, encrypted with [Ansible
+Vault](https://docs.ansible.com/projects/ansible/latest/vault_guide/index.html). The vault password stays in the Mac's
+Keychain, or the keyring on Linux. In the VM, each secret is a file that only root and the user its service runs as can
+read.
 
 `scripts/get-token.sh` takes the client secret on stdin, so it never shows in the process list or the shell history.
 The API checks tokens but never stores them.

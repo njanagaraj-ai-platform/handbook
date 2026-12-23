@@ -21,7 +21,6 @@ Each of these adds something a real platform team would need:
 |---|---|
 | A public cloud server | A server that stays, with only port 443 public. The [test server](how-infra-is-built.md#cloud-test-server) has no open ports and is deleted after each test |
 | DNS | Real names, kept as OpenTofu code, and a public certificate in place of mkcert's |
-| Entra ID | People sign in to Keycloak with a company account, and an Entra group decides who is a Grafana admin ([infra#43](https://github.com/njanagaraj-ai-platform/infra/issues/43)) |
 | Tailscale on the public server | Admin pages, such as Keycloak's console and MLflow, and SSH stay reachable only over a private network, as on the test server |
 | Kubernetes | Only once the platform outgrows one server. kubeadm would build the cluster, and ArgoCD would deploy to it from git |
 | JupyterHub | Notebooks for data scientists, signed in through Keycloak |
