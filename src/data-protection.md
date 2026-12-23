@@ -15,7 +15,7 @@ user `alice`, whose address is `alice@example.com`. There are no other users, an
 
 ## What the platform keeps
 
-Everything lives in the Lima VM on your Mac. `limactl delete platform` deletes all of it.
+Everything lives in the Lima VM on your computer. `limactl delete platform` deletes all of it.
 
 | What | Where | Kept for |
 |---|---|---|
@@ -38,8 +38,8 @@ The metrics hold counts and times by path and status. They hold no client addres
 
 Each service writes its log to Docker, which keeps it in a file per container.
 
-- nginx logs one line per request: the client's address, the time, the method and path, the status, the size of
-  the answer and the client's user agent, such as `curl/8.7.1`. On the Mac the client's address is always the Docker
+- nginx logs one line per request: the client's address, the time, the method and path, the status, the size of the
+  answer and the client's user agent, such as `curl/8.7.1`. On the local VM the client's address is always the Docker
   network's gateway, `172.18.0.1`. nginx never logs the `Authorization` header, so tokens stay out of its log.
 - The model service logs one line per request, with nginx's address, the path and the status. When it refuses a
   token, it also logs why, such as `Signature has expired`, but never the token. It never logs the image.

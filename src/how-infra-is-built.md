@@ -6,10 +6,11 @@ The last section lists the gaps we know about.
 
 ## The VM
 
-`lima/platform.yaml` describes the VM. Lima starts it on the Mac from Ubuntu 24.04, with 4 CPUs, 8 GiB of memory and a
-40 GiB disk. Lima runs a real Ubuntu server, so the playbook sets up the VM the same way it sets up a cloud server.
+`lima/platform.yaml` describes the VM. Lima starts it on your computer from Ubuntu 24.04, with 4 CPUs, 8 GiB of memory
+and a 40 GiB disk. Lima runs a real Ubuntu server, so the playbook sets up the VM the same way it sets up a cloud
+server.
 
-- `mounts: []` shares no Mac folders with the VM. mkcert's root key sits in your home folder on the Mac, and the VM
+- `mounts: []` shares none of your folders with the VM. mkcert's root key sits in your home folder, and the VM
   can't see it. See [Filesystem mounts](https://lima-vm.io/docs/config/mount/).
 - `containerd` is off. The playbook installs Docker, as it would on a server.
 - A `provision` script adds the VM's own name to `/etc/hosts` at every boot, as Debian's installer does. sudo looks up
@@ -17,7 +18,7 @@ The last section lists the gaps we know about.
   `become`. The script deletes any old line first, so it is safe to run again, as
   [Lima's default template](https://github.com/lima-vm/lima/blob/master/templates/default.yaml) asks of provisioning
   scripts.
-- `portForwards` sends port 8443 in the VM to 127.0.0.1:8443 on the Mac, and a catch-all rule ignores every other
+- `portForwards` sends port 8443 in the VM to 127.0.0.1:8443 on your computer, and a catch-all rule ignores every other
   port. nginx is the only way in. macOS lets only root use ports below 1024 on 127.0.0.1, so the lab uses 8443 instead
   of 443. See [Port forwarding](https://lima-vm.io/docs/config/port/).
 - The catch-all rule sets `guestIPMustBeZero: false`. Since Lima 2.0, a rule for guest address 0.0.0.0 otherwise
@@ -27,7 +28,7 @@ The last section lists the gaps we know about.
 
 ## Ansible
 
-Ansible runs on the Mac and sets up the VM over SSH. The VM needs only SSH and Python, which Ubuntu already has.
+Ansible runs on your computer and sets up the VM over SSH. The VM needs only SSH and Python, which Ubuntu already has.
 
 | File | What it does |
 |---|---|
@@ -41,22 +42,23 @@ Ansible runs on the Mac and sets up the VM over SSH. The VM needs only SSH and P
 Ansible reads `ansible.cfg` from the folder you run it in, so run every command from `infra/`. A second run with no
 changes reports `changed=0`, and `--check --diff` shows what a run would change without changing it.
 
-Docs: [the configuration file](https://docs.ansible.com/projects/ansible/latest/reference_appendices/config.html#the-configuration-file),
+Docs: [the configuration
+file](https://docs.ansible.com/projects/ansible/latest/reference_appendices/config.html#the-configuration-file),
 [inventory](https://docs.ansible.com/projects/ansible/latest/inventory_guide/intro_inventory.html),
-[roles](https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_reuse_roles.html),
-[installing collections](https://docs.ansible.com/projects/ansible/latest/collections_guide/collections_installing.html),
-[check mode and diff mode](https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_checkmode.html).
+[roles](https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_reuse_roles.html), [installing
+collections](https://docs.ansible.com/projects/ansible/latest/collections_guide/collections_installing.html), [check
+mode and diff mode](https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_checkmode.html).
 
 ## Docker
 
 `roles/docker/tasks/main.yml` follows
 [Docker's install guide for Ubuntu](https://docs.docker.com/engine/install/ubuntu/), one task per step:
 
-1. Remove `docker.io`, `docker-compose-v2` and the other Ubuntu packages that the guide calls unofficial.
-2. Add Docker's apt repository and its signing key, with
-   [`deb822_repository`](https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/deb822_repository_module.html).
-3. Install `docker-ce`, `docker-ce-cli`, `containerd.io` and the Buildx and Compose plugins.
-4. Start Docker, and start it at every boot.
+1. Remove `docker.io`, `docker-compose-v2` and the other Ubuntu packages that the guide calls unofficial. 2. Add
+Docker's apt repository and its signing key, with
+[`deb822_repository`](https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/deb822_repository_module.html).
+3. Install `docker-ce`, `docker-ce-cli`, `containerd.io` and the Buildx and Compose plugins. 4. Start Docker, and start
+it at every boot.
 
 ## nginx
 
@@ -70,18 +72,19 @@ nginx is the only way in. It serves HTTPS on 127.0.0.1:8443 and passes each requ
 - The container has a read-only filesystem, a `tmpfs` for `/tmp`, no Linux capabilities and `no-new-privileges`. A
   compromised nginx can't change its own files or gain privileges. See the
   [Compose container spec](https://docs.docker.com/reference/compose-file/container-spec/).
-- mkcert makes the certificate on the Mac, for `localhost`, `auth.localhost`, `mlflow.localhost`, `grafana.localhost`
-  and `api.localhost`. The browser trusts it, so HTTPS works without warnings, and only the site certificate and key
-  go to the VM. `*.localhost` names always point to your own machine. See
-  [mkcert](https://github.com/FiloSottile/mkcert) and [RFC 6761, section 6.3](https://www.rfc-editor.org/rfc/rfc6761.html#section-6.3).
+- mkcert makes the certificate on your computer, for `localhost`, `auth.localhost`, `mlflow.localhost`,
+  `grafana.localhost` and `api.localhost`. The browser trusts it, so HTTPS works without warnings, and only the site
+  certificate and key go to the VM. `*.localhost` names always point to your own machine. See
+  [mkcert](https://github.com/FiloSottile/mkcert) and [RFC 6761, section
+  6.3](https://www.rfc-editor.org/rfc/rfc6761.html#section-6.3).
 - The config and certificates are mounted as folders, not single files. Ansible replaces a changed file with a new
   one, and a single-file mount would keep showing the old one.
 - A changed config or certificate reloads nginx instead of restarting it. A reload keeps serving while nginx swaps in
   the new config. See [nginx's beginner's guide](https://nginx.org/en/docs/beginners_guide.html).
 - Every run checks the config with `nginx -t` in a throwaway container, before Compose starts nginx. The beginner's
   guide says nginx rolls back a reload with a broken config and carries on, so a mistake would go unnoticed. A check
-  inside a [handler](https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_handlers.html) would
-  run only when a file changes, so the retry of a failed run would pass. The check uses
+  inside a [handler](https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_handlers.html) would run
+  only when a file changes, so the retry of a failed run would pass. The check uses
   [`docker_compose_v2_run`](https://docs.ansible.com/projects/ansible/latest/collections/community/docker/docker_compose_v2_run_module.html).
 - The role deletes any config in `conf.d` that it no longer has. `copy` never deletes files, and nginx loads every
   file in `conf.d`.
@@ -139,15 +142,15 @@ follows the [Postgres image docs](https://hub.docker.com/_/postgres).
   `postgres_databases` in `vars.yml` lists them. The image creates only the superuser, so the role runs `psql` in the
   container with
   [`docker_compose_v2_exec`](https://docs.ansible.com/projects/ansible/latest/collections/community/docker/docker_compose_v2_exec_module.html).
-  The SQL goes in on stdin, so the password doesn't show in a process list. It checks before it creates, so a second
-  run changes nothing.
+  The SQL goes in on stdin, so the password doesn't show in a process list. It checks before it creates, so a second run
+  changes nothing.
 
 ## Keycloak
 
 Keycloak signs people and programs in. It runs at `https://auth.localhost:8443`, behind nginx, and keeps its data in
 Postgres. The role is in `roles/keycloak/`. It follows Keycloak's guides on
-[containers](https://www.keycloak.org/server/containers),
-[reverse proxies](https://www.keycloak.org/server/reverseproxy) and [the hostname](https://www.keycloak.org/server/hostname).
+[containers](https://www.keycloak.org/server/containers), [reverse
+proxies](https://www.keycloak.org/server/reverseproxy) and [the hostname](https://www.keycloak.org/server/hostname).
 
 - Keycloak runs in production mode, with `start`. The container guide says `start-dev` has insecure defaults.
 - The role builds its own image from `quay.io/keycloak/keycloak:26.8.2`, pinned by digest. The Dockerfile runs
@@ -168,7 +171,7 @@ Postgres. The role is in `roles/keycloak/`. It follows Keycloak's guides on
   learn the client's address and that the request came over HTTPS.
 - nginx passes only the paths the guide says to expose: `/realms/`, `/resources/` and `/.well-known/`. It also passes
   `/admin/`, the admin console, and doesn't block `/realms/master/`, where admins sign in. The guide says to keep both
-  internal. Locally they are, because nginx listens only on the Mac. `/health` and `/metrics` stay on Keycloak's
+  internal. Locally they are, because nginx listens only on your computer. `/health` and `/metrics` stay on Keycloak's
   management port, 9000, which nginx never reaches.
 - The database and admin passwords reach Keycloak in a config file, mounted as a Compose secret at
   `/run/secrets/keycloak.conf`. Keycloak reads options from this file as well as from the environment, so the
@@ -203,9 +206,10 @@ behind nginx, and other containers reach it at `http://mlflow:5000` on the `plat
 [network security](https://mlflow.org/docs/latest/self-hosting/security/network/) and
 [the backend store](https://mlflow.org/docs/latest/self-hosting/architecture/backend-store/).
 
-- The role builds its own image from `ghcr.io/mlflow/mlflow:v3.18.1`, pinned by digest. MLflow's image has no
-  Postgres driver, so the Dockerfile installs `psycopg`, the driver SQLAlchemy uses for `postgresql://` addresses.
-  See [SQLAlchemy's psycopg dialect](https://docs.sqlalchemy.org/en/21/dialects/postgresql.html#module-sqlalchemy.dialects.postgresql.psycopg).
+- The role builds its own image from `ghcr.io/mlflow/mlflow:v3.18.1`, pinned by digest. MLflow's image has no Postgres
+  driver, so the Dockerfile installs `psycopg`, the driver SQLAlchemy uses for `postgresql://` addresses. See
+  [SQLAlchemy's psycopg
+  dialect](https://docs.sqlalchemy.org/en/21/dialects/postgresql.html#module-sqlalchemy.dialects.postgresql.psycopg).
   Compose builds it on every run, as for Keycloak.
 - MLflow's image runs as root. The Dockerfile switches to uid 10001, which no user on the host has, so no host user
   can read MLflow's files. Its filesystem is read-only, with a `tmpfs` for `/tmp`, which is also its `HOME`. It has
@@ -213,9 +217,9 @@ behind nginx, and other containers reach it at `http://mlflow:5000` on the `plat
 - Runs go in the `mlflow` database in Postgres. Model files go in the `mlflow_artifacts` Docker volume, at
   `/mlartifacts`. With `--artifacts-destination`, clients send and fetch model files through MLflow, so they need
   no access to the volume.
-- The Dockerfile creates `/mlartifacts` and gives it to uid 10001. A new volume takes the owner of the folder it
-  mounts over, so MLflow can write to it. See
-  [populate a volume using a container](https://docs.docker.com/engine/storage/volumes/#populate-a-volume-using-a-container).
+- The Dockerfile creates `/mlartifacts` and gives it to uid 10001. A new volume takes the owner of the folder it mounts
+  over, so MLflow can write to it. See [populate a volume using a
+  container](https://docs.docker.com/engine/storage/volumes/#populate-a-volume-using-a-container).
 - The database password is in a [libpq password file](https://www.postgresql.org/docs/18/libpq-pgpass.html), mounted
   as a Compose secret at `/run/secrets/pgpass`, which `PGPASSFILE` names. The database address in
   `--backend-store-uri` has no password, so neither MLflow's command line nor `docker inspect` shows it. libpq
@@ -224,9 +228,9 @@ behind nginx, and other containers reach it at `http://mlflow:5000` on the `plat
   other containers. `--cors-allowed-origins` names the site's own address, which the browser sends as the `Origin` of
   the UI's requests. Without it, MLflow blocks every POST from the UI.
 - MLflow runs one web worker instead of 4, and its background jobs are off with `MLFLOW_SERVER_ENABLE_JOB_EXECUTION`.
-  One person uses it, and each worker holds a full copy of MLflow in memory. The background jobs run GenAI features
-  the platform doesn't use, and they use about 2 GiB. See
-  [MLflow's environment variables](https://mlflow.org/docs/latest/api_reference/python_api/mlflow.environment_variables.html#mlflow.environment_variables.MLFLOW_SERVER_ENABLE_JOB_EXECUTION).
+  One person uses it, and each worker holds a full copy of MLflow in memory. The background jobs run GenAI features the
+  platform doesn't use, and they use about 2 GiB. See [MLflow's environment
+  variables](https://mlflow.org/docs/latest/api_reference/python_api/mlflow.environment_variables.html#mlflow.environment_variables.MLFLOW_SERVER_ENABLE_JOB_EXECUTION).
 - `MLFLOW_DISABLE_TELEMETRY` stops MLflow sending usage data to its developers, which MLflow 3 does by default. See
   [usage tracking](https://mlflow.org/docs/latest/community/usage-tracking/).
 - The image has no curl, so the health check asks for `/health` with Python. It uses `mlflow:5000`, one of the
@@ -261,9 +265,9 @@ on [installation](https://prometheus.io/docs/prometheus/latest/installation/),
 
 ## Grafana
 
-Grafana shows the metrics on dashboards. It runs at `https://grafana.localhost:8443`, behind nginx, and people sign
-in to it through Keycloak. The role is in `roles/grafana/`. It follows Grafana's guides on
-[Keycloak sign-in](https://grafana.com/docs/grafana/latest/setup-grafana/configure-access/configure-authentication/keycloak/),
+Grafana shows the metrics on dashboards. It runs at `https://grafana.localhost:8443`, behind nginx, and people sign in
+to it through Keycloak. The role is in `roles/grafana/`. It follows Grafana's guides on [Keycloak
+sign-in](https://grafana.com/docs/grafana/latest/setup-grafana/configure-access/configure-authentication/keycloak/),
 [Docker](https://grafana.com/docs/grafana/latest/setup-grafana/configure-docker/) and
 [provisioning](https://grafana.com/docs/grafana/latest/administration/provisioning/).
 
@@ -289,7 +293,7 @@ in to it through Keycloak. The role is in `roles/grafana/`. It follows Grafana's
 
 ```mermaid
 flowchart LR
-  keychain["Mac Keychain<br/>vault password"]
+  keychain["Keychain or keyring<br/>vault password"]
   script["vault-pass-client.sh"]
   vault[("vault.yml<br/>encrypted, in git")]
   ansible["ansible-playbook"]
@@ -312,18 +316,18 @@ flowchart LR
   [Ansible Vault](https://docs.ansible.com/projects/ansible/latest/vault_guide/index.html). The two share no passwords.
   Only encrypted secrets go in git.
 - Each secret's name starts with `vault_`. `inventory/group_vars/all/vars.yml` maps each one to the name the roles use,
-  so you can search for a variable without decrypting anything. This is close to the layout the
-  [Ansible tips](https://docs.ansible.com/projects/ansible/latest/tips_tricks/ansible_tips_tricks.html#keep-vaulted-variables-safely-visible)
+  so you can search for a variable without decrypting anything. This is close to the layout the [Ansible
+  tips](https://docs.ansible.com/projects/ansible/latest/tips_tricks/ansible_tips_tricks.html#keep-vaulted-variables-safely-visible)
   suggest.
-- `ansible.cfg` sets `vault_password_file` to `vault-pass-client.sh`. Ansible runs the script on every command and
-  uses what it prints as the vault password. The script reads it from the Keychain item `ai-platform-lab-vault`,
-  or on Linux from the desktop's keyring with `secret-tool`. See
-  [vault password client scripts](https://docs.ansible.com/projects/ansible/latest/vault_guide/vault_managing_passwords.html#storing-passwords-in-third-party-tools-with-vault-password-client-scripts).
+- `ansible.cfg` sets `vault_password_file` to `vault-pass-client.sh`. Ansible runs the script on every command and uses
+  what it prints as the vault password. The script reads it from the Keychain item `ai-platform-lab-vault`, or on Linux
+  from the desktop's keyring with `secret-tool`. See [vault password client
+  scripts](https://docs.ansible.com/projects/ansible/latest/vault_guide/vault_managing_passwords.html#storing-passwords-in-third-party-tools-with-vault-password-client-scripts).
 - Each password is made with `openssl rand -hex 32`. Keycloak's config file reads a backslash as an escape, and a
   libpq password file reads a backslash or a colon as special. Hex has neither, so no file needs escaping.
 - Tasks that handle a secret set `no_log`, so `-v` and `--diff` don't print it. See the
   [Ansible FAQ](https://docs.ansible.com/projects/ansible/latest/reference_appendices/faq.html).
-- CI has no Keychain, so it gives Ansible a dummy password. ansible-lint's syntax check doesn't decrypt the vault, so
+- CI has no keyring, so it gives Ansible a dummy password. ansible-lint's syntax check doesn't decrypt the vault, so
   CI never needs the real one.
 - A fresh clone can't decrypt the vault files. Make your own: delete the file, run `ansible-vault create` on the same
   path, and set each `vault_` variable that `vars.yml` uses.
@@ -344,10 +348,10 @@ hand. The [README](https://github.com/njanagaraj-ai-platform/infra#github-settin
 - The repos existed before this code. [Import blocks](https://opentofu.org/docs/language/import/) bring in what is
   there, so OpenTofu doesn't create anything twice. The import changed nothing on GitHub.
 - `prevent_destroy` makes OpenTofu refuse any plan that would delete a repo.
-- OpenTofu records what it manages in a state file. The file stays on the Mac and git ignores it. OpenTofu
+- OpenTofu records what it manages in a state file. The file stays on the laptop and git ignores it. OpenTofu
   [encrypts it](https://opentofu.org/docs/language/state/encryption/) with the vault password, and `enforced` stops it
   from ever writing plain text. If the file is lost, the next `tofu apply` imports everything again.
-- The GitHub token is the one `gh` keeps in the Keychain. OpenTofu reads it from `GITHUB_TOKEN`, so no file holds it.
+- The GitHub token is the one `gh` signs in with. OpenTofu reads it from `GITHUB_TOKEN`, so none of its files hold it.
 - GitHub's API shows the org's two-factor rule but can't change it. A
   [check block](https://opentofu.org/docs/language/checks/) warns on each plan if the rule is off.
 - `versions.tf` pins the GitHub provider, and `.terraform.lock.hcl` holds its checksums.
@@ -403,16 +407,19 @@ KICS skips these findings, each with a comment that says why:
 
 - One wants `no_log` for every task in `ansible.cfg`, which would hide all output. Tasks that handle secrets set
   `no_log` themselves instead.
-- [Shared Volumes Between Containers](https://docs.kics.io/latest/queries/dockercompose-queries/8c978947-0ff6-485c-b0c2-0bfca6026466/)
-  flags the Postgres, MLflow, Prometheus and Grafana volumes, although only one service uses each. Those four Compose
-  files switch off that one rule, and KICS still checks the rest of each file.
-- [Healthcheck Instruction Missing](https://docs.kics.io/latest/queries/dockerfile-queries/b03a748a-542d-44f4-bb86-9199ab4fd2d5/)
-  wants a `HEALTHCHECK` in each Dockerfile. Keycloak's and MLflow's Dockerfiles switch it off, because their health
-  checks are in their Compose files.
+- [Shared Volumes Between
+  Containers](https://docs.kics.io/latest/queries/dockercompose-queries/8c978947-0ff6-485c-b0c2-0bfca6026466/) flags the
+  Postgres, MLflow, Prometheus and Grafana volumes, although only one service uses each. Those four Compose files switch
+  off that one rule, and KICS still checks the rest of each file.
+- [Healthcheck Instruction
+  Missing](https://docs.kics.io/latest/queries/dockerfile-queries/b03a748a-542d-44f4-bb86-9199ab4fd2d5/) wants a
+  `HEALTHCHECK` in each Dockerfile. Keycloak's and MLflow's Dockerfiles switch it off, because their health checks are
+  in their Compose files.
 - Healthcheck Not Set wants a health check for the nginx exporter. Its image has nothing to run one with, and
   Prometheus shows whether the exporter answers.
-- [GitHub Repository Set To Public](https://docs.kics.io/latest/queries/terraform-queries/15d8a7fd-465a-4d15-a868-add86552f17b/)
-  wants every repo private. These repos are public on purpose.
+- [GitHub Repository Set To
+  Public](https://docs.kics.io/latest/queries/terraform-queries/15d8a7fd-465a-4d15-a868-add86552f17b/) wants every repo
+  private. These repos are public on purpose.
 
 The CI workflow's token is read-only, and every action is pinned to a commit SHA, as GitHub's
 [secure use guide](https://docs.github.com/en/actions/reference/security/secure-use) and
@@ -421,8 +428,8 @@ The CI workflow's token is read-only, and every action is pinned to a commit SHA
 Dependabot checks the actions, the Compose images, the Dockerfiles' base images and the OpenTofu providers every week.
 It waits 7 days before it proposes a new release, so a hijacked release is likely caught first. Security updates don't
 wait. Images from `ghcr.io` and `quay.io` don't either, because Dependabot has no verified release dates for them. That
-covers MLflow and Keycloak, so check the release date before you merge those. See the
-[Dependabot options](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference).
+covers MLflow and Keycloak, so check the release date before you merge those. See the [Dependabot
+options](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference).
 GitHub's [push protection](https://docs.github.com/en/code-security/concepts/secret-security/push-protection) also
 blocks a push that contains a known type of secret.
 
@@ -447,8 +454,7 @@ blocks a push that contains a known type of secret.
 - `admin` is Keycloak's temporary bootstrap admin. Keycloak suggests making a permanent admin and deleting the
   temporary one. The admin lives in the `master` realm, and the realm file covers only `platform`, so nothing does
   this yet.
-- MLflow has no sign-in. Locally, nginx lets only your Mac reach it, but any container on the `platform` network can
-  reach it directly. A public server will need Tailscale in front of it, as the cloud test server has.
+- MLflow has no sign-in. Locally, nginx lets only your computer reach it, but any container on the `platform` network
+  can reach it directly. A public server will need Tailscale in front of it, as the cloud test server has.
 - Nothing runs `tofu plan` on a schedule, so a GitHub setting changed by hand shows up only when an admin runs it. CI
   would need a token that can administer the repos.
-- The `tofu` check isn't a required one yet, so a PR can merge when it fails.
