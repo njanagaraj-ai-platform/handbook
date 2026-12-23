@@ -53,7 +53,15 @@ sudo docker compose run --rm train
 The first run downloads Fashion-MNIST, about 30 MB. Then it trains for 5 epochs, in about a minute, and prints the
 accuracy after each one. It ends at about 87%.
 
-Open https://mlflow.localhost:8443 on your computer:
+Open https://mlflow.localhost:8443 on your computer. Keycloak asks you to sign in: use `alice`, the realm's test user.
+This copies her password to your clipboard. Run it in the infra folder:
+
+```bash
+ansible-vault view inventory/group_vars/local/vault.yml \
+  | awk -F'"' '/^vault_keycloak_test_user_password:/ {printf "%s", $2}' | pbcopy
+```
+
+In MLflow, look at:
 
 - **Experiments, `fashion-mnist`**: the run, with its settings and its loss and accuracy per epoch.
 - **Models, `fashion-mnist`**: a new version of the model, which this run registered.
@@ -121,13 +129,8 @@ To try the API in a browser, open https://api.localhost:8443/docs, choose **Auth
 The model service counts its requests by route and status, and times them. Prometheus collects these numbers every
 15 seconds, with nginx's connection counts, and Grafana shows them.
 
-Open https://grafana.localhost:8443 and choose **Sign in with Keycloak**. Sign in as `alice`, the realm's test user.
-This copies her password to your clipboard. Run it in the infra folder:
-
-```bash
-ansible-vault view inventory/group_vars/local/vault.yml \
-  | awk -F'"' '/^vault_keycloak_test_user_password:/ {printf "%s", $2}' | pbcopy
-```
+Open https://grafana.localhost:8443 and choose **Sign in with Keycloak**. If Keycloak asks, sign in as `alice` again, as
+in step 2.
 
 `alice` is in Keycloak's `admins` group, so Grafana makes her an admin. Everyone else can only view. People can also
 sign in with [Microsoft Entra ID](https://github.com/njanagaraj-ai-platform/infra#sign-in-with-microsoft-entra-id), if

@@ -56,6 +56,8 @@ Each service writes its log to Docker, which keeps it in a file per container.
   on, and the `platform` realm doesn't.
 - Grafana logs each request it redirects or refuses, with the path, the status, the client's address and, once
   someone has signed in, their name. Gravatar is off, so Grafana sends no hash of anyone's email address out.
+- oauth2-proxy logs each sign-in to MLflow, with the person's user name, Keycloak ID and groups. For someone who signs
+  in through Entra ID, the user name is usually an email address. nginx logs the requests, so oauth2-proxy doesn't.
 - MLflow and Postgres log their own start-up and errors, not who called them.
 
 The infra playbook sets Docker's [`local` log driver](https://docs.docker.com/engine/logging/drivers/local/), which
