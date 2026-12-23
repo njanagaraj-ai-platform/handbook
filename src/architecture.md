@@ -75,7 +75,7 @@ exporter turns nginx's status page into metrics.
 
 ```mermaid
 flowchart LR
-  subgraph mac["Your Mac"]
+  subgraph computer["Your computer"]
     ansible["Ansible playbook<br/>from the infra repo"]
     browser["Browser and curl<br/>trust the mkcert certificate"]
     subgraph vm["Lima VM, Ubuntu 24.04"]
@@ -90,11 +90,11 @@ flowchart LR
   class server temporary
 ```
 
-Everything runs in one Lima VM on a Mac. An Ansible playbook in the `infra` repo sets up the VM and the shared
+Everything runs in one Lima VM on a laptop. An Ansible playbook in the `infra` repo sets up the VM and the shared
 services. You start training and the model service from their own repos, inside the VM. The same playbook also sets up a
 [cloud test server](how-infra-is-built.md#cloud-test-server), so local and cloud run the same way.
 
-mkcert makes a certificate that the Mac trusts, so local HTTPS works without warnings.
+mkcert makes a certificate that your computer trusts, so local HTTPS works without warnings.
 
 ## A prediction, step by step
 
@@ -128,7 +128,7 @@ token gets 401, and the service never looks at its image.
 | Keycloak tokens for programs | Each API client gets its own ID and secret, and the model service checks every token |
 | Secrets in Ansible Vault | Passwords sit in git, encrypted. The vault password stays in the computer's keyring, and the same playbook reads the secrets locally and for a server |
 | OpenTofu for the GitHub settings | Each repo's rules change through a PR, and a plan shows any setting someone changed by hand |
-| A cloud server only for tests | It proves the platform runs outside the Mac, for a few cents, with no server to patch afterwards |
+| A cloud server only for tests | It proves the platform runs outside the laptop, for a few cents, with no server to patch afterwards |
 
 [How the infra repo is built](how-infra-is-built.md) goes through each file, why it is built that way, and the
 official docs it follows.

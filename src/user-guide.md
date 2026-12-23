@@ -5,8 +5,8 @@ a token, and look at the run and the API's metrics. Each repo's README has more 
 
 ## Before you start
 
-You need a Mac with [Homebrew](https://brew.sh/). Clone the infra and model-service repos into the same folder. The
-commands below assume they sit side by side:
+You need a Mac or a Linux computer with [Homebrew](https://brew.sh/). Clone the infra and model-service repos into the
+same folder. The commands below assume they sit side by side:
 
 ```bash
 git clone https://github.com/njanagaraj-ai-platform/infra.git
@@ -15,7 +15,8 @@ git clone https://github.com/njanagaraj-ai-platform/model-service.git
 
 Then do the one-time setup in the infra README's
 [Run it locally](https://github.com/njanagaraj-ai-platform/infra#run-it-locally) section: install Lima, Ansible and
-mkcert, trust mkcert's certificates, and keep a vault password in your Keychain.
+mkcert, trust mkcert's certificates, and keep a vault password in your Keychain. On Linux, its
+[On Linux](https://github.com/njanagaraj-ai-platform/infra#on-linux) section lists what differs.
 
 The vault file in git, `inventory/group_vars/local/vault.yml`, is encrypted with the repo owner's password. In a fresh
 clone, make your own, as the infra README's
@@ -52,7 +53,7 @@ sudo docker compose run --rm train
 The first run downloads Fashion-MNIST, about 30 MB. Then it trains for 5 epochs, in about a minute, and prints the
 accuracy after each one. It ends at about 87%.
 
-Open https://mlflow.localhost:8443 on your Mac:
+Open https://mlflow.localhost:8443 on your computer:
 
 - **Experiments, `fashion-mnist`**: the run, with its settings and its loss and accuracy per epoch.
 - **Models, `fashion-mnist`**: a new version of the model, which this run registered.
@@ -69,7 +70,7 @@ sudo docker compose up --detach --build
 exit
 ```
 
-`exit` takes you back to your Mac. Check that the service has loaded the model:
+`exit` takes you back to your computer. Check that the service has loaded the model:
 
 ```bash
 curl https://api.localhost:8443/health
@@ -84,7 +85,7 @@ curl https://api.localhost:8443/health
 
 ## 4. Ask for a prediction
 
-The API needs a token from Keycloak. Without one it answers 401. From the `model-service` folder on your Mac:
+The API needs a token from Keycloak. Without one it answers 401. From the `model-service` folder on your computer:
 
 ```bash
 cd ../model-service
@@ -170,4 +171,4 @@ exit
 services start by themselves.
 
 `limactl delete platform` deletes the VM, with every run, model, log and secret file in it. The repos and the vault on
-your Mac stay.
+your computer stay.
