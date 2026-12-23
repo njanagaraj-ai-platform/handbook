@@ -29,9 +29,9 @@ The platform uses only public data. The model learns from
 
 The first version works end to end. You can start the platform, train a model, and get predictions from the API with a
 Keycloak token. Prometheus collects metrics from nginx and the model service, and Grafana shows them on dashboards, with
-sign-in through Keycloak or, if you set it up, Microsoft Entra ID. OpenTofu manages the settings of the public repos on
-GitHub. On 22 December 2026 the platform also ran on a [cloud test server](how-infra-is-built.md#cloud-test-server),
-which was then deleted.
+sign-in through Keycloak or, if you set it up, Microsoft Entra ID. MLflow asks for the same sign-in. OpenTofu manages
+the settings of the public repos on GitHub. On 22 December 2026 the platform also ran on a [cloud test
+server](how-infra-is-built.md#cloud-test-server), which was then deleted.
 
 - [Architecture](architecture.md) shows how the parts fit together.
 - The [user guide](user-guide.md) walks through the whole platform once.

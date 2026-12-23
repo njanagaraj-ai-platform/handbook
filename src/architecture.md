@@ -30,6 +30,7 @@ flowchart TB
     nginx["nginx<br/>HTTPS front door"]
     keycloak["Keycloak<br/>sign-in and tokens"]
     postgres[("Postgres<br/>Keycloak and MLflow data")]
+    proxy["oauth2-proxy<br/>sign-in for MLflow"]
     mlflow["MLflow<br/>runs and models"]
     api["Model service<br/>FastAPI"]
     training["Training job<br/>PyTorch on CPU"]
@@ -39,7 +40,9 @@ flowchart TB
   data[("Fashion-MNIST")]
   user -->|HTTPS| nginx
   nginx --> keycloak
-  nginx --> mlflow
+  nginx --> proxy
+  proxy -->|admins only| mlflow
+  proxy -->|sign-in| keycloak
   nginx --> api
   nginx --> grafana
   keycloak --> postgres
@@ -57,8 +60,9 @@ flowchart TB
 - nginx is the only way in. It serves HTTPS on port 8443 and picks the service by the request's host name. It sends
   `auth.localhost` to Keycloak, `mlflow.localhost` to MLflow, `api.localhost` to the model service and
   `grafana.localhost` to Grafana.
-- Keycloak issues tokens to programs and signs people in to Grafana. It keeps its data in Postgres.
-- MLflow keeps each training run in Postgres, in its own database, and the model files in a Docker volume.
+- Keycloak issues tokens to programs and signs people in to Grafana and MLflow. It keeps its data in Postgres.
+- MLflow keeps each training run in Postgres, in its own database, and the model files in a Docker volume. It can't use
+  Keycloak itself, so oauth2-proxy sits in front of its site and lets only Keycloak's `admins` group in.
 - The training job trains a PyTorch model on CPU, logs the run to MLflow and registers the model as a new version.
 - The model service loads the newest registered model when it starts. It answers a prediction only if the request
   carries a valid Keycloak token.

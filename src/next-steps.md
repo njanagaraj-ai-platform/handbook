@@ -9,8 +9,8 @@ lists the gaps in what exists, then the parts parked for later.
   [Data protection](data-protection.md) explains.
 - A new model version needs a restart. The model service loads the newest version only when it starts. It could check
   MLflow for a newer version now and then, or an MLflow alias could name the version to serve.
-- MLflow has no sign-in. That is safe locally, because nginx listens only on your computer, and on the cloud test
-  server, which only Tailscale can reach. On a public server, MLflow needs Tailscale or a sign-in in front of it.
+- Containers reach MLflow without a sign-in. People sign in through Keycloak, but any container on the `platform` network
+  can still register a model. Separate Docker networks would limit that to training and the model service.
 - [How the infra repo is built](how-infra-is-built.md#known-gaps) lists the smaller gaps in the infra repo.
 
 ## Parked

@@ -229,7 +229,12 @@ behind nginx, and other containers reach it at `http://mlflow:5000` on the `plat
   as a Compose secret at `/run/secrets/pgpass`, which `PGPASSFILE` names. The database address in
   `--backend-store-uri` has no password, so neither MLflow's command line nor `docker inspect` shows it. libpq
   ignores the file unless only its owner can read it, so on the host it belongs to uid 10001, with mode `0400`.
-- `--allowed-hosts` lists the `Host` headers MLflow accepts: `mlflow.localhost` from nginx, and `mlflow:5000` from
+- MLflow can't use Keycloak itself, so nginx sends its site to
+  [oauth2-proxy](https://oauth2-proxy.github.io/oauth2-proxy/configuration/providers/openid_connect), in the same Compose
+  project. The proxy has people sign in through Keycloak with the `mlflow` client, using the authorization code flow with
+  PKCE, and lets only the `admins` group through. MLflow has no read-only role, so whoever gets in can delete and
+  register models. After an hour the proxy asks Keycloak again.
+- `--allowed-hosts` lists the `Host` headers MLflow accepts: `mlflow.localhost` from the site, and `mlflow:5000` from
   other containers. `--cors-allowed-origins` names the site's own address, which the browser sends as the `Origin` of
   the UI's requests. Without it, MLflow blocks every POST from the UI.
 - MLflow runs one web worker instead of 4, and its background jobs are off with `MLFLOW_SERVER_ENABLE_JOB_EXECUTION`.
@@ -459,7 +464,7 @@ blocks a push that contains a known type of secret.
 - `admin` is Keycloak's temporary bootstrap admin. Keycloak suggests making a permanent admin and deleting the
   temporary one. The admin lives in the `master` realm, and the realm file covers only `platform`, so nothing does
   this yet.
-- MLflow has no sign-in. Locally, nginx lets only your computer reach it, but any container on the `platform` network
-  can reach it directly. A public server will need Tailscale in front of it, as the cloud test server has.
+- MLflow's site asks for a sign-in, but any container on the `platform` network can still reach MLflow directly, without
+  one. Training and the model service rely on that. A separate network for them would keep the other containers out.
 - Nothing runs `tofu plan` on a schedule, so a GitHub setting changed by hand shows up only when an admin runs it. CI
   would need a token that can administer the repos.
