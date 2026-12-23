@@ -191,6 +191,11 @@ proxies](https://www.keycloak.org/server/reverseproxy) and [the hostname](https:
   puts the user's groups in a `groups` claim, which Grafana turns into roles. The realm has one group, `admins`, and
   one test user, `alice`, in it. See
   [group mappers](https://www.keycloak.org/docs/latest/server_admin/index.html#_protocol-mappers).
+- People can also sign in with Microsoft Entra ID, through Keycloak's [identity
+  brokering](https://www.keycloak.org/docs/latest/server_admin/index.html#_identity_broker_oidc). A mapper puts members
+  of one Entra group in `admins`, and Keycloak checks it at every sign-in. The app is registered for a single tenant, so
+  Microsoft refuses everyone else. The tenant's details come from the vault, and a vault without them leaves Entra ID
+  off. `alice` works either way.
 - Keycloak skips the import when the realm already exists, so a change to the file doesn't reach a running realm.
   The [infra README](https://github.com/njanagaraj-ai-platform/infra#working-on-it) says how to apply one.
 - The health check asks for `/health/ready` on port 9000. The image has no curl, so the check uses bash's `/dev/tcp`,

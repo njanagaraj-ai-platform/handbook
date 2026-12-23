@@ -129,8 +129,11 @@ ansible-vault view inventory/group_vars/local/vault.yml \
   | awk -F'"' '/^vault_keycloak_test_user_password:/ {printf "%s", $2}' | pbcopy
 ```
 
-`alice` is in Keycloak's `admins` group, so Grafana makes her an admin. Everyone else can only view. Open
-**Dashboards**, then **Model API**. It shows requests by path, errors by status, how long predictions take, and
+`alice` is in Keycloak's `admins` group, so Grafana makes her an admin. Everyone else can only view. People can also
+sign in with [Microsoft Entra ID](https://github.com/njanagaraj-ai-platform/infra#sign-in-with-microsoft-entra-id), if
+you set it up.
+
+Open **Dashboards**, then **Model API**. It shows requests by path, errors by status, how long predictions take, and
 nginx's open connections. The 401 from step 4 shows under errors.
 
 To ask Prometheus directly, run the query inside its container. Prometheus publishes no port:
